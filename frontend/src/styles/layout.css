@@ -1,0 +1,68 @@
+/* Page layout: header on top, map on the left, side panel on the right. */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-mist);
+  color: var(--color-peacock);
+  font-family: var(--font-body);
+}
+
+.app {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 320px;
+  grid-template-areas:
+    'header header'
+    'map panel';
+  height: 100vh;
+}
+
+.app-header {
+  grid-area: header;
+  padding: 14px 24px;
+  background: var(--color-peacock);
+  color: var(--color-cloth);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.map-area {
+  grid-area: map;
+}
+
+.side-panel {
+  grid-area: panel;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--color-cloth);
+}
+
+.side-panel h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-headline);
+  font-size: 1.25rem;
+}
+
+.side-panel p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Small screens: the panel moves below the map. */
+@media (max-width: 720px) {
+  .app {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas:
+      'header'
+      'map'
+      'panel';
+  }
+}

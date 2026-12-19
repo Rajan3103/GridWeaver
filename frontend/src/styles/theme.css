@@ -1,0 +1,19 @@
+/* Handloom theme: every colour and font in the app comes from here. */
+:root {
+  /* Base colours */
+  --color-peacock: #0b3a42; /* header, text */
+  --color-mist: #dbe7e4; /* page background */
+  --color-cloth: #f3f8f6; /* panels */
+  --color-turmeric: #f0ae1b; /* highlight */
+
+  /* Node state colours */
+  --state-generating: #f0ae1b;
+  --state-charging: #35a877;
+  --state-discharging: #e0437f;
+  --state-idle: #9db3b5;
+  --state-fault: #7a1f1f;
+
+  /* Fonts */
+  --font-headline: 'Anybody Variable', sans-serif;
+  --font-body: 'Hanken Grotesk Variable', sans-serif;
+}
