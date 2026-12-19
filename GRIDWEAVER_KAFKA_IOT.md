@@ -558,6 +558,48 @@ Next day's task:
 
 ---
 
+## Day 1 — 2026-12-19
+
+Date: 2026-12-19
+
+Day: 1
+
+Phase: Phase 1 / Kafka Foundation
+
+Task: Inspect repository and initialize `iot-simulator` Maven module with Kafka Producer and Kafka Consumer
+
+Files created:
+- `iot-simulator/.gitignore`
+- `iot-simulator/pom.xml`
+- `iot-simulator/src/main/resources/application.yaml`
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/GridWeaverKafkaProducer.java`
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/GridWeaverKafkaConsumer.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/GridWeaverKafkaTest.java`
+
+Files modified:
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- Isolated Maven module (`com.gridweaver:iot-simulator`, Java 21, Spring Boot 4.2.0, `spring-boot-starter-kafka`, `jackson-databind`) matching `origin/main:backend/pom.xml` versions.
+- Externalized Kafka configuration in `application.yaml` (`KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_CONSUMER_GROUP`, `GRIDWEAVER_KAFKA_TOPIC`).
+- `GridWeaverKafkaProducer`: serializes events to JSON, publishes keyed by `deviceId`, and logs success/failure asynchronously.
+- `GridWeaverKafkaConsumer`: listens on configured topic, validates JSON object and required fields (`deviceId`, `eventType`, `timestamp`), safely skips malformed/incomplete messages, forwards valid events to an ingestion handler, and supports `@PreDestroy` graceful shutdown.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 4, Failures: 0, Errors: 0, Skipped: 0` (`GridWeaverKafkaTest`)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- `Rohan` branch did not yet have `origin/main` (`backend/`) merged; `mvn` inside sandbox hung/needed external network & local `.m2` cache.
+
+How problems were solved:
+- Created a dedicated `iot-simulator/` Maven folder aligned with `backend/pom.xml` without touching Yashwanth's `backend/` files, and ran `mvn test` with network/local repository access.
+
+Next day's task: Sync `Rohan` with `origin/main` (if approved) and implement the Device Simulator model (`IoTDevice` / `IoTEvent` DTO aligned with Yashwanth's `SolarNode`, `BatteryNode`, `smartMeter`).
+
+---
+
 # 13. IMPORTANT PROJECT RULES
 
 - Follow the existing project architecture.
