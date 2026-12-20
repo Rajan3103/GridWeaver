@@ -1,0 +1,159 @@
+package com.gridweaver.simulator.kafka;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.TopicPartition;
+import org.junit.jupiter.api.Test;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
+
+class GridWeaverKafkaTest {
+
+    private static final String TOPIC = "gridweaver.iot.events";
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void producerPublishesSerializedEventWithDeviceKey() throws Exception {
+        KafkaTemplate<String, String> kafkaTemplate = mock(KafkaTemplate.class);
+        SendResult<String, String> sendResult = mock(SendResult.class);
+        when(sendResult.getRecordMetadata())
+                .thenReturn(new RecordMetadata(new TopicPartition(TOPIC, 0), 0L, 0, 0L, 0, 0));
+
+        Map<String, Object> event = Map.of(
+                "deviceId", "device-001",
+                "eventType", "SENSOR_READING",
+                "timestamp", "2026-12-19T16:00:00Z");
+        String expectedJson = objectMapper.writeValueAsString(event);
+
+        when(kafkaTemplate.send(eq(TOPIC), eq("device-001"), eq(expectedJson)))
+                .thenReturn(CompletableFuture.completedFuture(sendResult));
+
+        GridWeaverKafkaProducer producer = new GridWeaverKafkaProducer(kafkaTemplate, objectMapper, TOPIC);
+        SendResult<String, String> result = producer.publishEvent("device-001", event).get();
+
+        assertEquals(0, result.getRecordMetadata().partition());
+        verify(kafkaTemplate).send(TOPIC, "device-001", expectedJson);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void producerRejectsBlankDeviceIdOrNullEvent() {
+        KafkaTemplate<String, String> kafkaTemplate = mock(KafkaTemplate.class);
+        GridWeaverKafkaProducer producer = new GridWeaverKafkaProducer(kafkaTemplate, objectMapper, TOPIC);
+
+        assertThrows(IllegalArgumentException.class, () -> producer.publishEvent(" ", Map.of("a", 1)));
+        assertThrows(IllegalArgumentException.class, () -> producer.publishEvent("device-001", null));
+    }
+
+    @Test
+    void consumerForwardsValidEventAndSkipsMalformedOrIncompleteMessages() {
+        List<JsonNode> received = new ArrayList<>();
+        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, received::add);
+
+        String validJson = """
+                {
+                  "deviceId": "device-001",
+                  "eventType": "SENSOR_READING",
+                  "timestamp": "2026-12-19T16:00:00Z",
+                  "scenario": "NORMAL"
+                }
+                """;
+
+        consumer.consumeEvent(validJson, "device-001");
+        consumer.consumeEvent("{not-valid-json", "device-002");
+        consumer.consumeEvent("{\"deviceId\":\"device-003\"}", "device-003");
+        consumer.consumeEvent("   ", "device-004");
+
+        assertEquals(1, received.size());
+        assertEquals("device-001", received.get(0).get("deviceId").asText());
+    }
+
+    @Test
+    void consumerStopsAcceptingEventsAfterShutdown() {
+        List<JsonNode> received = new ArrayList<>();
+        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, received::add);
+
+        assertTrue(consumer.isAcceptingEvents());
+        consumer.shutdown();
+        assertFalse(consumer.isAcceptingEvents());
+
+        consumer.consumeEvent(
+                "{\"deviceId\":\"device-001\",\"eventType\":\"SENSOR_READING\",\"timestamp\":\"2026-12-19T16:00:00Z\"}",
+                "device-001");
+        assertTrue(received.isEmpty());
+    }
+
+    @Test
+    void kafkaIoTEventValidatesRequiredFieldsAndTimestamp() {
+        KafkaIoTEvent valid = new KafkaIoTEvent(
+                "evt-001",
+                "device-001",
+                "zone-01",
+                "SENSOR_READING",
+                "2026-12-20T12:30:00Z",
+                Map.of("temperature", 28.5, "power", 120.5),
+                "NORMAL");
+        assertTrue(valid.isValid());
+
+        KafkaIoTEvent invalidTimestamp = new KafkaIoTEvent(
+                "evt-002",
+                "device-001",
+                "zone-01",
+                "SENSOR_READING",
+                "not-a-timestamp",
+                Map.of(),
+                "NORMAL");
+        assertFalse(invalidTimestamp.isValid());
+
+        KafkaIoTEvent missingDeviceId = new KafkaIoTEvent(
+                "evt-003",
+                " ",
+                "zone-01",
+                "SENSOR_READING",
+                "2026-12-20T12:30:00Z",
+                Map.of(),
+                "NORMAL");
+        assertFalse(missingDeviceId.isValid());
+    }
+
+    @Test
+    void kafkaConfigCreatesTopicAndIngestionBoundaryReceivesEvent() {
+        GridWeaverKafkaConfig config = new GridWeaverKafkaConfig();
+        NewTopic topic = config.gridWeaverIoTTopic(TOPIC, 3, 1);
+
+        assertEquals(TOPIC, topic.name());
+        assertEquals(3, topic.numPartitions());
+        assertEquals((short) 1, topic.replicationFactor());
+
+        List<KafkaIoTEvent> ingested = new ArrayList<>();
+        KafkaIngestionBoundary boundary = ingested::add;
+        KafkaIoTEvent event = new KafkaIoTEvent(
+                "evt-010",
+                "device-010",
+                "zone-02",
+                "SENSOR_READING",
+                "2026-12-20T12:30:00Z",
+                Map.of("power", 95.0),
+                "NORMAL");
+
+        boundary.onEvent(event);
+        assertEquals(1, ingested.size());
+        assertEquals("evt-010", ingested.get(0).eventId());
+    }
+}
