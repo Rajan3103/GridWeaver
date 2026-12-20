@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.Test;
@@ -96,5 +97,63 @@ class GridWeaverKafkaTest {
                 "{\"deviceId\":\"device-001\",\"eventType\":\"SENSOR_READING\",\"timestamp\":\"2026-12-19T16:00:00Z\"}",
                 "device-001");
         assertTrue(received.isEmpty());
+    }
+
+    @Test
+    void kafkaIoTEventValidatesRequiredFieldsAndTimestamp() {
+        KafkaIoTEvent valid = new KafkaIoTEvent(
+                "evt-001",
+                "device-001",
+                "zone-01",
+                "SENSOR_READING",
+                "2026-12-20T12:30:00Z",
+                Map.of("temperature", 28.5, "power", 120.5),
+                "NORMAL");
+        assertTrue(valid.isValid());
+
+        KafkaIoTEvent invalidTimestamp = new KafkaIoTEvent(
+                "evt-002",
+                "device-001",
+                "zone-01",
+                "SENSOR_READING",
+                "not-a-timestamp",
+                Map.of(),
+                "NORMAL");
+        assertFalse(invalidTimestamp.isValid());
+
+        KafkaIoTEvent missingDeviceId = new KafkaIoTEvent(
+                "evt-003",
+                " ",
+                "zone-01",
+                "SENSOR_READING",
+                "2026-12-20T12:30:00Z",
+                Map.of(),
+                "NORMAL");
+        assertFalse(missingDeviceId.isValid());
+    }
+
+    @Test
+    void kafkaConfigCreatesTopicAndIngestionBoundaryReceivesEvent() {
+        GridWeaverKafkaConfig config = new GridWeaverKafkaConfig();
+        NewTopic topic = config.gridWeaverIoTTopic(TOPIC, 3, 1);
+
+        assertEquals(TOPIC, topic.name());
+        assertEquals(3, topic.numPartitions());
+        assertEquals((short) 1, topic.replicationFactor());
+
+        List<KafkaIoTEvent> ingested = new ArrayList<>();
+        KafkaIngestionBoundary boundary = ingested::add;
+        KafkaIoTEvent event = new KafkaIoTEvent(
+                "evt-010",
+                "device-010",
+                "zone-02",
+                "SENSOR_READING",
+                "2026-12-20T12:30:00Z",
+                Map.of("power", 95.0),
+                "NORMAL");
+
+        boundary.onEvent(event);
+        assertEquals(1, ingested.size());
+        assertEquals("evt-010", ingested.get(0).eventId());
     }
 }

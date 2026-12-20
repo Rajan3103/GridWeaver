@@ -600,6 +600,46 @@ Next day's task: Sync `Rohan` with `origin/main` (if approved) and implement the
 
 ---
 
+## Day 2 — 2026-12-20
+
+Date: 2026-12-20
+
+Day: 2
+
+Phase: Phase 4 / Phase 5 — Kafka Configuration, Event Contract & Ingestion Boundary
+
+Task: Add Kafka configuration, canonical Kafka event record, and backend ingestion boundary interface
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/GridWeaverKafkaConfig.java`
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/KafkaIoTEvent.java`
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/KafkaIngestionBoundary.java`
+
+Files modified:
+- `iot-simulator/src/main/resources/application.yaml`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/GridWeaverKafkaTest.java`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `GridWeaverKafkaConfig`: `@EnableKafka` configuration providing `ObjectMapper`, externalized `NewTopic` (`TopicBuilder` with configurable partitions/replicas), and `DefaultErrorHandler` with `FixedBackOff` retry policy.
+- `KafkaIoTEvent`: immutable event record (`eventId`, `deviceId`, `zoneId`, `eventType`, `timestamp`, `readings`, `scenario`) with ISO-8601 timestamp and required-field validation (`isValid()`).
+- `KafkaIngestionBoundary`: `@FunctionalInterface` defining the handoff contract to Yashwanth's backend ingestion system.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 6, Failures: 0, Errors: 0, Skipped: 0` (`GridWeaverKafkaTest`)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Wire `GridWeaverKafkaConsumer` to `KafkaIngestionBoundary` (if approved) or proceed with Device Simulator / Storm Scenario tasks.
+
+---
+
 # 13. IMPORTANT PROJECT RULES
 
 - Follow the existing project architecture.
