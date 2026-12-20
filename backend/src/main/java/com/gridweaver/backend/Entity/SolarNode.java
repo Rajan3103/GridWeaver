@@ -5,25 +5,26 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import jakarta.persistence.Entity;
-
+import lombok.Data;
+@Data
 @Entity
-public class SolarNode {
+public class SolarNode extends GridNode {
 
 private UUID id;
 
-private BigDecimal ratedPower;
+private Double ratedPower;
 
-private BigDecimal currentPowerOutput;
+private Double currentPowerOutput;
 
-private BigDecimal temperature;
+private Double temperature;
 
-private BigDecimal totalEnergyGenerated;
+private Double totalEnergyGenerated;
 
 private OperationalStatus operationalStatus;
 
-private BigDecimal latitude;
+private Double latitude;
 
-private BigDecimal longitude;
+private Double longitude;
 
 private LocalDateTime createdAt;
 

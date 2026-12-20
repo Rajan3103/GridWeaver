@@ -4,7 +4,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-public class smartMeter {
+import jakarta.persistence.Entity;
+import lombok.Data;
+
+@Entity
+@Data
+public class SmartMeter extends GridNode {
 
     private UUID id;
 
@@ -12,27 +17,27 @@ public class smartMeter {
     private ConsumerType consumerType;
 
     //max configured consumer load
-    private BigDecimal maxLoad;
+    private Double maxLoad;
 
     //current consumer demand
-    private BigDecimal currentPowrConsumption;
+    private Double currentPowerConsumption;
 
     //total energy consumed
-    private BigDecimal totalEnergyConsumed;
+    private Double totalEnergyConsumed;
 
-    private BigDecimal voltage;
+    private Double voltage;
 
-    private BigDecimal current;
+    private Double current;
 
     //represents active-to-apparent power ratio
-    private BigDecimal powerFactor;
+    private Double powerFactor;
 
     //monitors grid frequency
-    private BigDecimal frequency;
+    private Double frequency;
 
-    private BigDecimal latitude;
+    private Double latitude;
 
-    private BigDecimal longitude;
+    private Double longitude;
 
     private LocalDateTime createdAt;
 
