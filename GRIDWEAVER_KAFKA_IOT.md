@@ -640,6 +640,46 @@ Next day's task: Wire `GridWeaverKafkaConsumer` to `KafkaIngestionBoundary` (if 
 
 ---
 
+## Day 3 — 2026-12-21
+
+Date: 2026-12-21
+
+Day: 3
+
+Phase: Phase 2 — Device Simulator
+
+Task: Implement virtual device model, configurable device registry, and sensor reading event generator
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/device/VirtualDevice.java`
+- `iot-simulator/src/main/java/com/gridweaver/simulator/device/DeviceRegistry.java`
+- `iot-simulator/src/main/java/com/gridweaver/simulator/device/DeviceEventGenerator.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/device/DeviceSimulatorTest.java`
+
+Files modified:
+- `iot-simulator/src/main/resources/application.yaml`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `VirtualDevice`: virtual IoT device model supporting `SOLAR_NODE`, `BATTERY_NODE`, and `SMART_METER`, unique `deviceId`, `zoneId`, geolocation (`latitude`, `longitude`), and `DeviceStatus` (`ACTIVE`, `INACTIVE`, `FAULT`).
+- `DeviceRegistry`: initializes a configurable fleet (`gridweaver.simulator.device-count`) with unique IDs (`device-001`..`device-NNN`) distributed across zones and coordinates.
+- `DeviceEventGenerator`: generates realistic bounded `KafkaIoTEvent` payloads for normal readings and `DEVICE_FAULT` conditions.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 9, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 3, `GridWeaverKafkaTest`: 6)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Add simulator scheduler (configurable interval + start/stop lifecycle) and Storm Scenario mode (`NORMAL` / `STORM` / `RECOVERY`).
+
+---
+
 # 13. IMPORTANT PROJECT RULES
 
 - Follow the existing project architecture.
