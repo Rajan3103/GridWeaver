@@ -2,7 +2,7 @@
 
 GridWeaver is a live dashboard for a city microgrid: a local power network of solar panels and home batteries. This folder holds the web page that shows the grid on a map.
 
-**Status:** the project setup, theme, page layout and sample data are done. The map is next.
+**Status:** the project setup, theme, page layout, sample data and city map are done. Node markers are next.
 
 ## What we are building
 
@@ -30,10 +30,10 @@ The dashboard uses sample data until it is connected to the backend, which is pl
 - Page layout with a header, map area and side panel
 - Small-screen layout, with the panel below the map
 - Sample city data: 4 zones and 240 nodes
+- City map with OpenStreetMap tiles and zone outlines
 
 ### Upcoming
 
-- [ ] Leaflet city map
 - [ ] Live markers, coloured by node state
 - [ ] Statistics panels
 - [ ] Event log
@@ -132,7 +132,7 @@ Open the address shown in the terminal, usually http://localhost:5173.
 - Plain CSS
 - Anybody and Hanken Grotesk fonts
 - Vitest for tests
-- Leaflet for the map, installed but not used yet
+- Leaflet and OpenStreetMap for the map
 
 ## Folders
 
@@ -141,4 +141,4 @@ Open the address shown in the terminal, usually http://localhost:5173.
 | `src/components` | React components |
 | `src/data` | Sample data |
 | `src/lib` | Helper functions |
-| `src/styles` | Theme and layout CSS |
+| `src/styles` | Theme, layout and map CSS |

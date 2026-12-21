@@ -53,7 +53,7 @@ This is the planned design. The parts are being built separately and are not con
 | --- | --- | --- |
 | Page layout and theme | Header, map area and side panel in the Handloom theme | ✅ |
 | Sample city data | 4 zones and 240 nodes to build with until the backend is connected | ✅ |
-| City map | Shows the zones on a Leaflet map | 📋 |
+| City map | Shows the zones on a Leaflet map | ✅ |
 | Live markers | Shows each device, coloured by its state | 📋 |
 | Statistics panels | Shows totals such as grid load and devices in each state | 📋 |
 | Event log | Lists recent changes and faults | 📋 |
@@ -65,6 +65,7 @@ This is the planned design. The parts are being built separately and are not con
 | Feature | What it does | Status |
 | --- | --- | --- |
 | Data models | Devices, zones, connections, power transfers, commands and events | 🚧 |
+| Device registration | Adds new solar panels, batteries and smart meters to the database | 🚧 |
 | Data ingestion | Takes in many readings at once using Java virtual threads | 📋 |
 | State machine | Controls how a device moves between states | 📋 |
 | Zone balancing | Matches supply and demand across zones | 📋 |
@@ -75,8 +76,11 @@ This is the planned design. The parts are being built separately and are not con
 
 | Feature | What it does | Status |
 | --- | --- | --- |
+| Kafka setup | Topic, retry and error settings | ✅ |
+| Event format | One shared message format for device readings, with validation | ✅ |
 | Kafka producer | Sends device readings to Kafka | 🚧 |
 | Kafka consumer | Receives readings, rejects invalid ones and passes the rest on | 🚧 |
+| Backend handoff | Passes checked readings from Kafka to the backend | 🚧 |
 | Device simulator | Creates virtual devices that send readings continuously | 📋 |
 | Storm scenario | Simulates a storm and the recovery after it | 📋 |
 
@@ -119,7 +123,7 @@ The backend needs database settings that have not been added yet. Its run steps 
 | --- | --- |
 | [`frontend`](frontend) | The dashboard. See its [README](frontend/README.md) for more detail. |
 | [`backend`](backend) | The Spring Boot server |
-| `iot-simulator` | The device simulator and Kafka code, being built on the `Rohan` branch |
+| [`iot-simulator`](iot-simulator) | The device simulator and Kafka code. See [GRIDWEAVER_KAFKA_IOT.md](GRIDWEAVER_KAFKA_IOT.md) for its plan and progress. |
 
 ## Team
 

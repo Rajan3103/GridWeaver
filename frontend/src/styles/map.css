@@ -1,0 +1,52 @@
+/* Map styles. Leaflet draws the map; these rules make it match the Handloom theme. */
+.grid-map {
+  height: 100%;
+  background: var(--color-mist); /* shows while tiles load */
+}
+
+.grid-map.leaflet-container {
+  font-family: var(--font-body);
+}
+
+/* Tints the OpenStreetMap tiles towards mist. */
+.map-tiles {
+  filter: grayscale(0.85) sepia(0.25) hue-rotate(120deg) brightness(1.04) contrast(0.9);
+}
+
+/* Zone areas: a light peacock fill. */
+.zone-area {
+  stroke: none;
+  fill: var(--color-peacock);
+  fill-opacity: 0.04;
+}
+
+/* Zone borders: dashed peacock lines. */
+.zone-outline {
+  stroke: var(--color-peacock);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+  fill: none;
+}
+
+/* "Zone A" labels in the middle of each zone. */
+.leaflet-tooltip.zone-label {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-peacock);
+  box-shadow: none;
+  color: var(--color-cloth);
+  font-family: var(--font-headline);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* Hides the small arrow Leaflet adds to tooltips. */
+.leaflet-tooltip.zone-label::before {
+  display: none;
+}
+
+/* Zoom buttons in theme colours. */
+.leaflet-bar a {
+  color: var(--color-peacock);
+}
