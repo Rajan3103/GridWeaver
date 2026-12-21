@@ -1,3 +1,6 @@
+import GridMap from './components/GridMap.jsx'
+import { ZONES } from './data/mockGrid.js'
+
 function App() {
   return (
     <div className="app">
@@ -5,8 +8,9 @@ function App() {
         <h1>GridWeaver</h1>
       </header>
 
-      {/* Empty for now: the Leaflet map will go here. */}
-      <main className="map-area" aria-label="Microgrid map" />
+      <main className="map-area" aria-label="Microgrid map">
+        <GridMap zones={ZONES} />
+      </main>
 
       <aside className="side-panel" aria-labelledby="panel-title">
         <h2 id="panel-title">Grid details</h2>
