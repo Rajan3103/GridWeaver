@@ -14,6 +14,8 @@ import lombok.Data;
 public class  BatteryNode extends GridNode  {
 private UUID id;
 
+private String deviceIdentifier;
+
 //max energy battery can store
 private BigDecimal energyCapacity;
 
@@ -56,6 +58,8 @@ private Double version;
 private Double latitude;
 
 private Double longitude;
+
+private String hashToken;
 
 private LocalDateTime createdAt;
 

@@ -39,6 +39,8 @@ public class SmartMeter extends GridNode {
 
     private Double longitude;
 
+    private String hashToken;
+    
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;

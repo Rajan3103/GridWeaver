@@ -26,6 +26,8 @@ private Double latitude;
 
 private Double longitude;
 
+private String hashToken;
+
 private LocalDateTime createdAt;
 
 private LocalDateTime updatedAt=null;

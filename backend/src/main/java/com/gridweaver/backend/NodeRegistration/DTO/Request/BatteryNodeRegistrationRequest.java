@@ -1,4 +1,4 @@
-package com.gridweaver.backend.NodeRegistration.DTO;
+package com.gridweaver.backend.NodeRegistration.DTO.Request;
 
 import java.math.BigDecimal;
 

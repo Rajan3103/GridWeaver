@@ -31,6 +31,8 @@ private LocalDateTime createdAt;
 
 private LocalDateTime updatedAt;
 
+private String hashToken;
+
 private enum NodeType{
     SOLAR,
     BATTERY,
