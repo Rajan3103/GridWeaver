@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadPct } from '../lib/states.js'
-import { createMockNodes, ZONES } from './mockGrid.js'
+import { createMockNodes, LABEL_PLOTS, ZONES } from './mockGrid.js'
 
 const nodes = createMockNodes()
 const solar = nodes.filter((node) => node.type === 'SOLAR')
@@ -33,6 +33,31 @@ describe('createMockNodes', () => {
       expect(lng).toBeGreaterThan(Math.min(...lngs))
       expect(lng).toBeLessThan(Math.max(...lngs))
     }
+  })
+
+  // Plots are 0.0025 degrees wide. Nodes can move 20% of a plot each way,
+  // so neighbours always stay at least 60% of a plot (0.0015 degrees) apart.
+  it.each(ZONES)('keeps nodes in zone $id apart from each other', (zone) => {
+    const inZone = nodes.filter((node) => node.zone === zone.id)
+    for (let i = 0; i < inZone.length; i++) {
+      for (let j = i + 1; j < inZone.length; j++) {
+        const a = inZone[i]
+        const b = inZone[j]
+        const apart = Math.max(Math.abs(a.lat - b.lat), Math.abs(a.lng - b.lng))
+        expect(apart).toBeGreaterThan(0.0014)
+      }
+    }
+  })
+
+  it.each(ZONES)('leaves the label corner of zone $id empty', (zone) => {
+    const north = Math.max(...zone.corners.map(([lat]) => lat))
+    const west = Math.min(...zone.corners.map(([, lng]) => lng))
+    const plot = 0.02 / 8
+    const inLabelCorner = nodes.filter(
+      (node) =>
+        node.zone === zone.id && node.lat > north - plot && node.lng < west + LABEL_PLOTS * plot,
+    )
+    expect(inLabelCorner).toEqual([])
   })
 
   it('gives every node a unique ID', () => {

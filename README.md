@@ -54,7 +54,7 @@ This is the planned design. The parts are being built separately and are not con
 | Page layout and theme | Header, map area and side panel in the Handloom theme | ✅ |
 | Sample city data | 4 zones and 240 nodes to build with until the backend is connected | ✅ |
 | City map | Shows the zones on a Leaflet map | ✅ |
-| Live markers | Shows each device, coloured by its state | 📋 |
+| Live markers | Shows each device, coloured by its state | 🚧 |
 | Statistics panels | Shows totals such as grid load and devices in each state | 📋 |
 | Event log | Lists recent changes and faults | 📋 |
 | Power flow lines | Shows power moving across the map | 📋 |
