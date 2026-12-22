@@ -9,19 +9,19 @@ public class BatteryNodeRegistrationRequest {
 
 private String deviceIdentifier;
 
-private BigDecimal energyCapacity;
+private Double energyCapacity;
 
-private BigDecimal maxChargingPower;
+private Double maxChargingPower;
 
-private BigDecimal maxDischargingPower;
+private Double maxDischargingPower;
 
-private BigDecimal minChargingPower;
+private Double minChargingPower;
 
-private BigDecimal maxChargeThreshold;
+private Double maxChargeThreshold;
 
-private BigDecimal minChargeThreshold;
+private Double minChargeThreshold;
 
-private BigDecimal chargingEfficiency;
+private Double chargingEfficiency;
 
 private Double latitude;
 
