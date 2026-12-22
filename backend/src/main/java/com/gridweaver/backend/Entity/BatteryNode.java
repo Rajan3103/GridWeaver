@@ -2,10 +2,19 @@ package com.gridweaver.backend.Entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
+import com.gridweaver.backend.Entity.BatteryNode.BatteryState;
+
+import jakarta.persistence.Entity;
+import lombok.Data;
+@Data
 @Entity
-public class BatteryNode {
+public class  BatteryNode extends GridNode  {
 private UUID id;
+
+private String deviceIdentifier;
 
 //max energy battery can store
 private BigDecimal energyCapacity;
@@ -39,18 +48,22 @@ private BigDecimal totalEnergyDischarged;
 
 private BigDecimal temperature;
 
+private BatteryState currrentState;
+
 private BatteryState desiredState;
 
 // optimistic locking for database updates
-private BigDecimal version;
+private Double version;
 
-private BigDecimal latitude;
+private Double latitude;
 
-private BigDecimal longitude;
+private Double longitude;
+
+private String hashToken;
 
 private LocalDateTime createdAt;
 
-private LocalDateTime updatedAt=null;
+private LocalDateTime updatedAt;
 
 public enum BatteryState{
     IDLE,
