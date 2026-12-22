@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { NodeMarker } from '../lib/nodeMarker.js'
 import '../styles/map.css'
 
 const CITY_CENTRE = [12.97, 77.59]
 const START_ZOOM = 14
+const NODE_PANE = 'nodePane'
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const TILE_ATTRIBUTION =
@@ -23,37 +25,69 @@ function uniqueEdges(zones) {
   return [...edges.values()]
 }
 
-// Shows the city map with an outline and label for each zone.
+// Shows the city map, the zones, and a marker for every node.
 // React only gives Leaflet an empty <div>; Leaflet draws everything inside it.
-function GridMap({ zones }) {
+function GridMap({ zones, nodes }) {
   const containerRef = useRef(null)
+  const mapRef = useRef(null)
+  const canvasRef = useRef(null) // one shared canvas for all node markers
+  const markersRef = useRef(new Map()) // nodeId -> its marker
 
+  // 1. Create the map once.
   useEffect(() => {
     const map = L.map(containerRef.current, { zoomControl: false }).setView(CITY_CENTRE, START_ZOOM)
-
     L.control.zoom({ position: 'bottomright' }).addTo(map)
-
     L.tileLayer(TILE_URL, {
       attribution: TILE_ATTRIBUTION,
       maxZoom: 19,
       className: 'map-tiles', // map.css tints these to match the theme
     }).addTo(map)
 
-    // Each zone gets a light fill and a label.
+    // A map layer for node markers that always sits above the zone outlines
+    // (Leaflet's overlay layer is 400) and below the zone labels (650).
+    map.createPane(NODE_PANE).style.zIndex = 450
+
+    mapRef.current = map
+    canvasRef.current = L.canvas({ pane: NODE_PANE, padding: 0.5 })
+    const markers = markersRef.current
+
+    // Runs when the component is removed, and between StrictMode's two test mounts.
+    // The markers belong to this map, so they are forgotten along with it.
+    return () => {
+      markers.clear()
+      map.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  // 2. Draw the zones: a light fill, dashed borders and a label for each.
+  useEffect(() => {
+    const map = mapRef.current
+    const layer = L.layerGroup().addTo(map)
+
     const areas = zones.map((zone) =>
-      L.polygon(zone.corners, { className: 'zone-area', interactive: false })
-        .bindTooltip(`Zone ${zone.id}`, {
-          permanent: true,
-          direction: 'center',
-          className: 'zone-label',
-        })
-        .addTo(map),
+      L.polygon(zone.corners, { className: 'zone-area', interactive: false }).addTo(layer),
     )
 
     // Neighbouring zones share a border. Drawing it twice would make the two
     // dash patterns overlap and look solid, so each border line is drawn once.
     for (const edge of uniqueEdges(zones)) {
-      L.polyline(edge, { className: 'zone-outline', interactive: false }).addTo(map)
+      L.polyline(edge, { className: 'zone-outline', interactive: false }).addTo(layer)
+    }
+
+    // Each label sits in the zone's top-left corner, where no nodes are placed.
+    for (const zone of zones) {
+      const north = Math.max(...zone.corners.map(([lat]) => lat))
+      const west = Math.min(...zone.corners.map(([, lng]) => lng))
+      L.tooltip({
+        permanent: true,
+        direction: 'right',
+        offset: [2, 14],
+        className: 'zone-label',
+      })
+        .setLatLng([north, west])
+        .setContent(`Zone ${zone.id}`)
+        .addTo(layer)
     }
 
     // The zones surround the city centre, so fitting them also centres the map there.
@@ -61,10 +95,34 @@ function GridMap({ zones }) {
       map.fitBounds(L.featureGroup(areas).getBounds(), { padding: [24, 24] })
     }
 
-    // Runs when the component is removed, and between StrictMode's two test mounts.
-    // Removing the map frees the <div> so a new map can be created in it.
-    return () => map.remove()
+    return () => layer.remove()
   }, [zones])
+
+  // 3. Keep one marker per node. Existing markers are updated, never rebuilt,
+  //    so live updates only redraw what changed.
+  useEffect(() => {
+    const map = mapRef.current
+    const markers = markersRef.current
+    const current = new Set()
+
+    for (const node of nodes) {
+      current.add(node.nodeId)
+      const marker = markers.get(node.nodeId)
+      if (marker) {
+        marker.setNode(node)
+      } else {
+        markers.set(node.nodeId, new NodeMarker(node, { renderer: canvasRef.current }).addTo(map))
+      }
+    }
+
+    // Remove markers for nodes that are no longer in the list.
+    for (const [nodeId, marker] of markers) {
+      if (!current.has(nodeId)) {
+        marker.remove()
+        markers.delete(nodeId)
+      }
+    }
+  }, [nodes])
 
   return <div ref={containerRef} className="grid-map" />
 }

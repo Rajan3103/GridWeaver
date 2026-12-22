@@ -5,8 +5,13 @@ const BATTERIES_PER_ZONE = 20
 const SEED = 2026
 const TIMESTAMP = '2026-12-19T12:00:00Z'
 
-// Keeps nodes slightly inside their zone, away from the border (in degrees).
-const EDGE_MARGIN = 0.001
+// Each zone is split into a grid of 8 x 8 plots, with at most one node per plot,
+// so nodes never sit on top of each other.
+const GRID_SIZE = 8
+// How far a node can move from the centre of its plot, as a share of the plot size.
+const JITTER = 0.2
+// The first plots in the top row stay empty, to leave room for the zone label.
+export const LABEL_PLOTS = 3
 
 // Four rectangles that meet at 12.97, 77.59.
 // Corners are [lat, lng], in order around the zone, as Leaflet expects.
@@ -54,13 +59,34 @@ function between(random, min, max, decimals) {
   return Number((min + random() * (max - min)).toFixed(decimals))
 }
 
-function positionInside(zone, random) {
+// Picks a different plot for each node in the zone, and returns one position per plot.
+function positionsInside(zone, random, count) {
   const lats = zone.corners.map(([lat]) => lat)
   const lngs = zone.corners.map(([, lng]) => lng)
-  return {
-    lat: between(random, Math.min(...lats) + EDGE_MARGIN, Math.max(...lats) - EDGE_MARGIN, 5),
-    lng: between(random, Math.min(...lngs) + EDGE_MARGIN, Math.max(...lngs) - EDGE_MARGIN, 5),
+  const north = Math.max(...lats)
+  const west = Math.min(...lngs)
+  const plotHeight = (north - Math.min(...lats)) / GRID_SIZE
+  const plotWidth = (Math.max(...lngs) - west) / GRID_SIZE
+
+  const plots = []
+  for (let row = 0; row < GRID_SIZE; row++) {
+    for (let col = 0; col < GRID_SIZE; col++) {
+      if (row === 0 && col < LABEL_PLOTS) continue
+      plots.push([row, col])
+    }
   }
+
+  // Shuffle the plots (Fisher-Yates), then use the first `count` of them.
+  for (let i = plots.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[plots[i], plots[j]] = [plots[j], plots[i]]
+  }
+
+  const offset = () => 0.5 + (random() - 0.5) * 2 * JITTER
+  return plots.slice(0, count).map(([row, col]) => ({
+    lat: Number((north - (row + offset()) * plotHeight).toFixed(5)),
+    lng: Number((west + (col + offset()) * plotWidth).toFixed(5)),
+  }))
 }
 
 function pickBatteryState(random) {
@@ -85,7 +111,7 @@ function pickPowerKw(state, random) {
   }
 }
 
-function createNode(type, number, zone, random) {
+function createNode(type, number, zone, position, random) {
   const isSolar = type === 'SOLAR'
   const solarState = () => (random() < 0.05 ? 'FAULT' : 'GENERATING')
   const state = isSolar ? solarState() : pickBatteryState(random)
@@ -93,7 +119,7 @@ function createNode(type, number, zone, random) {
     nodeId: `${isSolar ? 'SOL' : 'BAT'}-${String(number).padStart(5, '0')}`,
     type,
     zone: zone.id,
-    ...positionInside(zone, random),
+    ...position,
     powerKw: pickPowerKw(state, random),
     chargePct: isSolar ? null : between(random, 15, 95, 0),
     state,
@@ -108,11 +134,12 @@ export function createMockNodes() {
   let solarNumber = 0
   let batteryNumber = 0
   for (const zone of ZONES) {
+    const positions = positionsInside(zone, random, SOLAR_PER_ZONE + BATTERIES_PER_ZONE)
     for (let i = 0; i < SOLAR_PER_ZONE; i++) {
-      nodes.push(createNode('SOLAR', ++solarNumber, zone, random))
+      nodes.push(createNode('SOLAR', ++solarNumber, zone, positions.shift(), random))
     }
     for (let i = 0; i < BATTERIES_PER_ZONE; i++) {
-      nodes.push(createNode('BATTERY', ++batteryNumber, zone, random))
+      nodes.push(createNode('BATTERY', ++batteryNumber, zone, positions.shift(), random))
     }
   }
   return nodes
