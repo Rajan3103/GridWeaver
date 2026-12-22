@@ -1,0 +1,201 @@
+/* Side panel: search, node details and the state list. */
+.panel-section + .panel-section,
+.panel-section + .panel-hint,
+.panel-hint + .panel-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-mist);
+}
+
+.side-panel .panel-heading {
+  display: block;
+  margin: 0 0 8px;
+  font-family: var(--font-headline);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.side-panel .panel-hint {
+  font-size: 0.9375rem;
+}
+
+/* Every control shows a clear outline when reached with the keyboard. */
+.side-panel :is(button, input):focus-visible {
+  outline: 3px solid var(--color-peacock);
+  outline-offset: 2px;
+}
+
+.side-panel button {
+  font: inherit;
+  color: var(--color-peacock);
+  cursor: pointer;
+}
+
+/* Search */
+.search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.search-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--color-peacock);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--color-peacock);
+  font: inherit;
+}
+
+.search-row input[aria-invalid='true'] {
+  border-color: var(--state-fault);
+}
+
+.search-row button,
+.details-header button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-peacock);
+  color: var(--color-cloth);
+  font-weight: 600;
+}
+
+.search-row button:hover,
+.details-header button:hover {
+  background: #145561;
+}
+
+.side-panel .search-message {
+  min-height: 1.5em;
+  margin-top: 6px;
+  font-size: 0.875rem;
+}
+
+.side-panel .search-message.is-error {
+  color: var(--state-fault);
+  font-weight: 600;
+}
+
+/* Node details */
+.details-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.details-header h2 {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: 1.375rem;
+}
+
+.node-details dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.node-details dt {
+  font-weight: 600;
+}
+
+.node-details dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.state-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-peacock);
+  border-radius: 3px;
+}
+
+/* State list */
+.state-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.state-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  background: #ffffff;
+  text-align: left;
+}
+
+.state-button:hover {
+  border-color: var(--color-mist);
+}
+
+/* The chosen state gets a dark border, a turmeric bar and bold text, not colour alone. */
+.state-button[aria-pressed='true'] {
+  border-color: var(--color-peacock);
+  box-shadow: inset 4px 0 0 var(--color-turmeric);
+  font-weight: 700;
+}
+
+.state-name {
+  flex: 1;
+}
+
+.state-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.state-icon {
+  display: inline-flex;
+  gap: 2px;
+  width: 38px;
+}
+
+.icon-outline {
+  stroke: var(--color-peacock);
+  stroke-width: 1.25;
+}
+
+.icon-cap {
+  fill: var(--color-peacock);
+}
+
+/* Fault cross: a white line on a dark edge, like on the map. */
+.icon-cross path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.icon-cross .cross-edge {
+  stroke: var(--color-peacock);
+  stroke-width: 3.5;
+}
+
+.icon-cross .cross-line {
+  stroke: #ffffff;
+  stroke-width: 1.75;
+}
+
+/* Hidden on screen but read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

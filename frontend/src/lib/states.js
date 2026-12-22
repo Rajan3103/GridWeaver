@@ -1,12 +1,13 @@
 // Every node state, with its label and colour.
 // This is the only JavaScript file where state colours are written.
 // The same colours are in src/styles/theme.css for use in CSS.
+// `types` lists which kinds of node can be in that state.
 export const STATES = {
-  GENERATING: { label: 'Generating', color: '#F0AE1B' },
-  CHARGING: { label: 'Charging', color: '#35A877' },
-  DISCHARGING: { label: 'Discharging', color: '#E0437F' },
-  IDLE: { label: 'Idle', color: '#9DB3B5' },
-  FAULT: { label: 'Fault', color: '#7A1F1F' },
+  GENERATING: { label: 'Generating', color: '#F0AE1B', types: ['SOLAR'] },
+  CHARGING: { label: 'Charging', color: '#35A877', types: ['BATTERY'] },
+  DISCHARGING: { label: 'Discharging', color: '#E0437F', types: ['BATTERY'] },
+  IDLE: { label: 'Idle', color: '#9DB3B5', types: ['BATTERY'] },
+  FAULT: { label: 'Fault', color: '#7A1F1F', types: ['SOLAR', 'BATTERY'] },
 }
 
 // Counts the nodes in each state. States with no nodes are included as 0.

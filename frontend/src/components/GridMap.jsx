@@ -26,12 +26,19 @@ function uniqueEdges(zones) {
 }
 
 // Shows the city map, the zones, and a marker for every node.
+// Clicking a marker calls onSelect with its node ID.
 // React only gives Leaflet an empty <div>; Leaflet draws everything inside it.
-function GridMap({ zones, nodes }) {
+function GridMap({ zones, nodes, selectedId, stateFilter, onSelect }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const canvasRef = useRef(null) // one shared canvas for all node markers
   const markersRef = useRef(new Map()) // nodeId -> its marker
+  const onSelectRef = useRef(onSelect)
+
+  // Markers keep their click handler for life, so they call the latest onSelect through this ref.
+  useEffect(() => {
+    onSelectRef.current = onSelect
+  }, [onSelect])
 
   // 1. Create the map once.
   useEffect(() => {
@@ -111,7 +118,9 @@ function GridMap({ zones, nodes }) {
       if (marker) {
         marker.setNode(node)
       } else {
-        markers.set(node.nodeId, new NodeMarker(node, { renderer: canvasRef.current }).addTo(map))
+        const newMarker = new NodeMarker(node, { renderer: canvasRef.current })
+        newMarker.on('click', () => onSelectRef.current(newMarker.getNode().nodeId))
+        markers.set(node.nodeId, newMarker.addTo(map))
       }
     }
 
@@ -123,6 +132,26 @@ function GridMap({ zones, nodes }) {
       }
     }
   }, [nodes])
+
+  // 4. Show which node is selected, and dim nodes outside the chosen state.
+  useEffect(() => {
+    for (const [nodeId, marker] of markersRef.current) {
+      const selected = nodeId === selectedId
+      const dimmed = stateFilter !== null && marker.getNode().state !== stateFilter && !selected
+      marker.setDisplay({ selected, dimmed })
+    }
+    markersRef.current.get(selectedId)?.bringToFront()
+  }, [nodes, selectedId, stateFilter])
+
+  // 5. Move the map to the selected node if it is out of view, for example after a search.
+  useEffect(() => {
+    const marker = markersRef.current.get(selectedId)
+    if (!marker) return
+    const map = mapRef.current
+    if (!map.getBounds().pad(-0.1).contains(marker.getLatLng())) {
+      map.panTo(marker.getLatLng())
+    }
+  }, [selectedId])
 
   return <div ref={containerRef} className="grid-map" />
 }

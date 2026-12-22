@@ -45,21 +45,17 @@ body {
   background: var(--color-cloth);
 }
 
-.side-panel h2 {
-  margin: 0 0 8px;
-  font-family: var(--font-headline);
-  font-size: 1.25rem;
-}
-
 .side-panel p {
   margin: 0;
   line-height: 1.5;
 }
 
-/* Small screens: the panel moves below the map. */
+/* Small screens: the panel moves below the map and the page scrolls. */
 @media (max-width: 720px) {
   .app {
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: auto;
+    min-height: 100vh;
+    grid-template: auto 60vh auto / minmax(0, 1fr);
     grid-template-areas:
       'header'
       'map'
