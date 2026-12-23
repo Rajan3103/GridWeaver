@@ -22,3 +22,6 @@ gridweaver:
     consumer:
       retry-interval-ms: ${GRIDWEAVER_KAFKA_RETRY_INTERVAL_MS:1000}
       max-retries: ${GRIDWEAVER_KAFKA_MAX_RETRIES:2}
+  simulator:
+    device-count: ${GRIDWEAVER_SIMULATOR_DEVICE_COUNT:5}
+    interval-ms: ${GRIDWEAVER_SIMULATOR_INTERVAL_MS:2000}
