@@ -10,7 +10,8 @@ import { countByState, describePower, STATES } from '../lib/states.js'
 import '../styles/panel.css'
 
 // The panel beside the map: search, details of the selected node, and the state list.
-function SidePanel({ nodes, selectedNode, onSelect, stateFilter, onFilterChange }) {
+// Search looks through all nodes; the state list counts stateNodes (one zone, or the whole city).
+function SidePanel({ nodes, stateNodes, focusedZone, selectedNode, onSelect, stateFilter, onFilterChange }) {
   const searchInputRef = useRef(null)
 
   // The Close button disappears with the details, so move focus somewhere sensible.
@@ -36,7 +37,12 @@ function SidePanel({ nodes, selectedNode, onSelect, stateFilter, onFilterChange 
         </p>
       )}
 
-      <StateList nodes={nodes} stateFilter={stateFilter} onFilterChange={onFilterChange} />
+      <StateList
+        nodes={stateNodes}
+        focusedZone={focusedZone}
+        stateFilter={stateFilter}
+        onFilterChange={onFilterChange}
+      />
     </aside>
   )
 }
@@ -149,14 +155,14 @@ function NodeDetails({ node, onClose }) {
   )
 }
 
-function StateList({ nodes, stateFilter, onFilterChange }) {
+function StateList({ nodes, focusedZone, stateFilter, onFilterChange }) {
   const titleId = useId()
   const counts = countByState(nodes)
 
   return (
     <section className="panel-section" aria-labelledby={titleId}>
       <h2 id={titleId} className="panel-heading">
-        Node states
+        {focusedZone ? `Node states in Zone ${focusedZone}` : 'Node states'}
       </h2>
       <p className="panel-hint">
         {stateFilter

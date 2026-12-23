@@ -2,7 +2,7 @@
 
 GridWeaver is a live dashboard for a city microgrid: a local power network of solar panels and home batteries. This folder holds the web page that shows the grid on a map.
 
-**Status:** the project setup, theme, page layout, sample data, city map, node markers, node details, search and state filter are done. Statistics panels are next.
+**Status:** the project setup, theme, page layout, sample data, city map, node markers, node details, search, state filter and zone strips are done. Statistics panels are next.
 
 ## What we are building
 
@@ -34,6 +34,7 @@ The dashboard uses sample data until it is connected to the backend, which is pl
 - Solar and battery markers, coloured by state, with faults marked by a cross
 - Node details: click a marker or search by ID
 - State list with counts, which highlights one state on the map
+- Woven zone strips in the header: one thread per node, zone load, and zone focus
 
 ### Upcoming
 

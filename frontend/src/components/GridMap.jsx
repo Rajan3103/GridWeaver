@@ -28,11 +28,12 @@ function uniqueEdges(zones) {
 // Shows the city map, the zones, and a marker for every node.
 // Clicking a marker calls onSelect with its node ID.
 // React only gives Leaflet an empty <div>; Leaflet draws everything inside it.
-function GridMap({ zones, nodes, selectedId, stateFilter, onSelect }) {
+function GridMap({ zones, nodes, selectedId, stateFilter, focusedZone, onSelect }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const canvasRef = useRef(null) // one shared canvas for all node markers
   const markersRef = useRef(new Map()) // nodeId -> its marker
+  const zoneAreasRef = useRef(new Map()) // zone ID -> its outline area
   const onSelectRef = useRef(onSelect)
 
   // Markers keep their click handler for life, so they call the latest onSelect through this ref.
@@ -97,13 +98,20 @@ function GridMap({ zones, nodes, selectedId, stateFilter, onSelect }) {
         .addTo(layer)
     }
 
-    // The zones surround the city centre, so fitting them also centres the map there.
-    if (areas.length > 0) {
-      map.fitBounds(L.featureGroup(areas).getBounds(), { padding: [24, 24] })
-    }
+    zoneAreasRef.current = new Map(zones.map((zone, i) => [zone.id, areas[i]]))
 
     return () => layer.remove()
   }, [zones])
+
+  // 2b. Fit the map to the focused zone, or to all zones for the whole city.
+  //     The zones surround the city centre, so fitting all of them centres the map there.
+  useEffect(() => {
+    const map = mapRef.current
+    const areas = zoneAreasRef.current
+    const focused = areas.get(focusedZone)
+    const bounds = focused ? focused.getBounds() : L.featureGroup([...areas.values()]).getBounds()
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24] })
+  }, [zones, focusedZone])
 
   // 3. Keep one marker per node. Existing markers are updated, never rebuilt,
   //    so live updates only redraw what changed.
@@ -133,15 +141,17 @@ function GridMap({ zones, nodes, selectedId, stateFilter, onSelect }) {
     }
   }, [nodes])
 
-  // 4. Show which node is selected, and dim nodes outside the chosen state.
+  // 4. Show which node is selected, and dim nodes outside the chosen state or zone.
   useEffect(() => {
     for (const [nodeId, marker] of markersRef.current) {
+      const node = marker.getNode()
       const selected = nodeId === selectedId
-      const dimmed = stateFilter !== null && marker.getNode().state !== stateFilter && !selected
-      marker.setDisplay({ selected, dimmed })
+      const outsideState = stateFilter !== null && node.state !== stateFilter
+      const outsideZone = focusedZone !== null && node.zone !== focusedZone
+      marker.setDisplay({ selected, dimmed: (outsideState || outsideZone) && !selected })
     }
     markersRef.current.get(selectedId)?.bringToFront()
-  }, [nodes, selectedId, stateFilter])
+  }, [nodes, selectedId, stateFilter, focusedZone])
 
   // 5. Move the map to the selected node if it is out of view, for example after a search.
   useEffect(() => {

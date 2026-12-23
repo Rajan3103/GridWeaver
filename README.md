@@ -57,6 +57,7 @@ This is the planned design. The parts are being built separately and are not con
 | Live markers | Shows each device, coloured by its state | 🚧 |
 | Node details and search | Shows one device's details, found by clicking or by ID | ✅ |
 | State filter | Highlights devices in one state, with a count for each | ✅ |
+| Zone strips | Shows each zone as woven cloth, with its load and a click to focus on it | ✅ |
 | Statistics panels | Shows totals such as grid load and devices in each state | 📋 |
 | Event log | Lists recent changes and faults | 📋 |
 | Power flow lines | Shows power moving across the map | 📋 |
