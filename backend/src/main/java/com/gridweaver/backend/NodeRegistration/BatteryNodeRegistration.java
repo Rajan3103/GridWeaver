@@ -43,12 +43,12 @@ this.deviceCredentialService=deviceCredentialService;
             newBatteryNode.setMinChargeThreshold(registerBatteryNodeRequest.getMinChargeThreshold());
          newBatteryNode.setMaxChargeThreshold(registerBatteryNodeRequest.getMaxChargeThreshold());
           newBatteryNode.setChargingEfficiency(registerBatteryNodeRequest.getChargingEfficiency());
-         newBatteryNode.setStoredEnergy(BigDecimal.ZERO);
+         newBatteryNode.setStoredEnergy(0.0);
 
-          newBatteryNode.setCurrentChargingPower(BigDecimal.ZERO);
-           newBatteryNode.setCurrentDischargingPower(BigDecimal.ZERO);
-           newBatteryNode.setTotalEnergyCharged(BigDecimal.ZERO);
-           newBatteryNode.setTotalEnergyDischarged(BigDecimal.ZERO);
+          newBatteryNode.setCurrentChargingPower(0.0);
+           newBatteryNode.setCurrentDischargingPower(0.0);
+           newBatteryNode.setTotalEnergyCharged(0.0);
+           newBatteryNode.setTotalEnergyDischarged(0.0);
             newBatteryNode.setCurrrentState(BatteryState.IDLE);
            newBatteryNode.setDesiredState(BatteryState.IDLE);
            newBatteryNode.setVersion(0.0);

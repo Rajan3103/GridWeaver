@@ -17,36 +17,36 @@ private UUID id;
 private String deviceIdentifier;
 
 //max energy battery can store
-private BigDecimal energyCapacity;
+private Double energyCapacity;
 
 //max rate of absorbing electricity
-private BigDecimal maxChargingPower;
+private Double maxChargingPower;
 
 //max rate of supplying electricity
-private BigDecimal maxDischargingPower;
+private Double maxDischargingPower;
 
 //min energy should remain in battery
-private BigDecimal minChargeThreshold;
+private Double minChargeThreshold;
 
 //threshold of a battery upto which it should charge
-private BigDecimal maxChargeThreshold;
+private Double maxChargeThreshold;
 
 //accounts for charging losss
-private BigDecimal chargingEfficiency;
+private Double chargingEfficiency;
 
-private BigDecimal storedEnergy;
+private Double storedEnergy;
 
 //measures power absorbed from grid
-private BigDecimal currentChargingPower;
+private Double currentChargingPower;
 
 //measures power supplied to the grid
-private BigDecimal currentDischargingPower;
+private Double currentDischargingPower;
 
-private BigDecimal totalEnergyCharged;
+private Double totalEnergyCharged;
 
-private BigDecimal totalEnergyDischarged;
+private Double totalEnergyDischarged;
 
-private BigDecimal temperature;
+private Double temperature;
 
 private BatteryState currrentState;
 
