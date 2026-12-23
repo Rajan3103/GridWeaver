@@ -8,8 +8,8 @@ import com.gridweaver.backend.Entity.SocketSession;
 
 public interface SocketSessionRepository extends JpaRepository<SocketSession,UUID>{
 
-    SocketSession findByDeviceIdentifier(String deviceIdentifier);
+   public SocketSession findByDeviceIdentifier(String deviceIdentifier);
 
 
-    SocketSession findByDeviceId(UUID id);
+  public  SocketSession findByDeviceId(UUID id);
 }

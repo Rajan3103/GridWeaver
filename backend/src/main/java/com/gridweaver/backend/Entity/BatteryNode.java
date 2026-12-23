@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.gridweaver.backend.Entity.GridNode.ConnectionStatus;
 import com.gridweaver.backend.Entity.BatteryNode.BatteryState;
 
 import jakarta.persistence.Entity;
@@ -64,6 +65,10 @@ private String hashToken;
 private LocalDateTime createdAt;
 
 private LocalDateTime updatedAt;
+
+private ConnectionStatus connectionStatus;
+
+private LocalDateTime lastSeen;
 
 public enum BatteryState{
     IDLE,

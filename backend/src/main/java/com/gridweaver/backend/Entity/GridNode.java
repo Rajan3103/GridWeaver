@@ -33,13 +33,13 @@ private LocalDateTime updatedAt;
 
 private String hashToken;
 
-private enum NodeType{
+public enum NodeType{
     SOLAR,
     BATTERY,
     SMART_METER
 }
 
-private enum ConnectionStatus{
+public enum ConnectionStatus{
     ONLINE,
     OFFLINE
 }

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
@@ -16,6 +17,8 @@ import com.gridweaver.backend.DeviceHandling.ConnectionHandler;
 import jakarta.annotation.PreDestroy;
 
 public class SocketIngestionService {
+   private final ConnectionRegistry connectionRegistry;
+
     private final ConnectionHandler connectionHandlerService;
 
     private final VirtualThreadService virtualThreadService;
@@ -28,10 +31,11 @@ public class SocketIngestionService {
 
    private  boolean running=false;
 
-   SocketIngestionService(ConnectionHandler connectionHandler,VirtualThreadService virtualThreadService,ExecutorService deviceExecutor){
+   SocketIngestionService(ConnectionHandler connectionHandler,VirtualThreadService virtualThreadService,ExecutorService deviceExecutor,ConnectionRegistry connectionRegistry){
     this.virtualThreadService=virtualThreadService;
     this.connectionHandlerService=connectionHandler;
     this.deviceExecutor=deviceExecutor;
+    this.connectionRegistry=connectionRegistry;
    }
 
    @EventListener(ApplicationReadyEvent.class)
