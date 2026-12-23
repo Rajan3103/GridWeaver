@@ -156,4 +156,41 @@ class GridWeaverKafkaTest {
         assertEquals(1, ingested.size());
         assertEquals("evt-010", ingested.get(0).eventId());
     }
+
+    @Test
+    void kafkaConsumerBridgeTracksNormalAndStormEvents() {
+        KafkaConsumerBridge bridge = new KafkaConsumerBridge();
+
+        KafkaIoTEvent normalEvent = new KafkaIoTEvent(
+                "evt-100",
+                "device-001",
+                "A",
+                "SOLAR_READING",
+                "2026-12-23T15:00:00Z",
+                Map.of("powerOutput", 110.0),
+                "NORMAL");
+        KafkaIoTEvent stormEvent = new KafkaIoTEvent(
+                "evt-101",
+                "device-002",
+                "B",
+                "FAULT_EVENT",
+                "2026-12-23T15:00:05Z",
+                Map.of("power", 0.0),
+                "STORM");
+        KafkaIoTEvent invalidEvent = new KafkaIoTEvent(
+                "",
+                "device-003",
+                "C",
+                "SOLAR_READING",
+                "2026-12-23T15:00:05Z",
+                Map.of(),
+                "NORMAL");
+
+        bridge.onEvent(normalEvent);
+        bridge.onEvent(stormEvent);
+        bridge.onEvent(invalidEvent);
+
+        assertEquals(2, bridge.getTotalEvents());
+        assertEquals(1, bridge.getStormEvents());
+    }
 }
