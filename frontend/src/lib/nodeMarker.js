@@ -70,10 +70,6 @@ export const NodeMarker = L.CircleMarker.extend({
     return this
   },
 
-  getDisplay() {
-    return this._display
-  },
-
   // Size of the shape itself, without the ring.
   _shapeSize() {
     return SIZE[this._node.type] * (this._display.selected ? SELECTED_SCALE : 1)

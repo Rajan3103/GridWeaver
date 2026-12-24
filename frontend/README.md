@@ -2,80 +2,70 @@
 
 GridWeaver is a live dashboard for a city microgrid: a local power network of solar panels and home batteries. This folder holds the web page that shows the grid on a map.
 
-**Status:** the project setup, theme, page layout, sample data, city map, node markers, node details, search, state filter and zone strips are done. Statistics panels are next.
+**Status:** Week 1 is complete. The dashboard runs on sample data: 4 zones and 240 nodes around central Bengaluru. Week 2 connects it to the backend.
 
-## What we are building
+For the whole project, including the backend, simulator and team, see the [main README](../README.md).
 
-The dashboard will let someone watching the grid see:
+## Setup
 
-- where each solar panel and battery is
-- what each one is doing now: generating, charging, discharging, idle or faulty
-- how much power is moving, and in which direction
-- what changed recently, such as a battery developing a fault
+You need [Node.js](https://nodejs.org/) 22.12 or newer.
 
-Data will travel through the system like this:
-
-```text
-Device simulator -> Kafka -> Spring Boot backend -> WebSocket -> This dashboard
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-The dashboard uses sample data until it is connected to the backend, which is planned for Week 2.
+Open the address shown in the terminal, usually http://localhost:5173.
 
-## Frontend features
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the app for development, reloading on every change |
+| `npm test` | Runs all tests once |
+| `npm run build` | Builds the production version into `dist` |
+| `npm run preview` | Serves the built version locally, after `npm run build` |
+| `npm run lint` | Checks the code for common mistakes |
 
-### Done
+## What it does
 
-- React and Vite project setup
-- Handloom theme: colours, node state colours and fonts
-- Page layout with a header, map area and side panel
-- Small-screen layout, with the panel below the map
-- Sample city data: 4 zones and 240 nodes
-- City map with OpenStreetMap tiles and zone outlines
-- Solar and battery markers, coloured by state, with faults marked by a cross
-- Node details: click a marker or search by ID
-- State list with counts, which highlights one state on the map
-- Woven zone strips in the header: one thread per node, zone load, and zone focus
+- **Map:** OpenStreetMap tiles with 4 zones outlined. Each node is a marker on one shared canvas: solar panels are diamonds, batteries are cells filled to their charge level, and faults get a white cross.
+- **Node details:** click a marker, or search by ID such as `bat-00012`, to see its type, state, zone, power, charge, position and last reading.
+- **State list:** a count of nodes in each state. Selecting a state dims all others on the map.
+- **Zone strips:** each zone appears in the header as woven cloth, one thread per node in its state colour, with the zone's load. "High" marks zones above 80%. Selecting a zone moves the map to it and counts only its nodes.
+- **Works everywhere:** phones from 390px wide, full keyboard use with visible focus, screen reader labels, and the device's reduced motion setting.
 
-### Upcoming
+## Files
 
-- [ ] Statistics panels
-- [ ] Event log
-- [ ] Power flow lines
-- [ ] Heatmaps
-- [ ] Live updates from the backend over WebSocket
-
-## Backend features
-
-The backend is in the `backend` folder and uses Java 21 and Spring Boot.
-
-### In the code now
-
-- Spring Boot project setup
-- First drafts of three data models:
-  - **Solar node:** rated power, current output, temperature, total energy, status and location
-  - **Battery node:** capacity, charge limits, stored energy, charging and discharging power, state and location
-  - **Smart meter:** consumer type, load, consumption, voltage, frequency and location
-- Libraries added for MySQL, Kafka, WebSocket, security and monitoring, but not used yet
-
-There are no API or WebSocket endpoints yet.
-
-### Planned
-
-| Feature | What it does | Owner |
-| --- | --- | --- |
-| Data ingestion | Takes in many node messages at once using virtual threads | Yashwanth |
-| State machine | Controls how a node moves between states | Yashwanth |
-| Zone balancing | Balances power supply and demand in each zone | Yashwanth |
-| WebSocket output | Sends live updates to this dashboard | Yashwanth |
-| Event log API | Provides the history of grid events | Yashwanth |
-| Device simulator | Creates virtual devices that send readings | Rohan |
-| Storm scenario | Tests the grid under extreme conditions | Rohan |
-| Kafka producer and consumer | Carries device messages to the backend | Rohan |
-| Docker, CI and load tests | Runs and tests the whole system | Koteeswari |
+| File | Purpose |
+| --- | --- |
+| `index.html` | The single web page. React fills in the `root` element. |
+| `src/main.jsx` | Starting point: loads the fonts and styles, then starts the app |
+| `src/App.jsx` | The page layout. It remembers the selected node, state filter and focused zone, and shares them with the map, header and panel. |
+| **Components** | |
+| `src/components/GridMap.jsx` | The Leaflet map: tiles, zone outlines and labels, and one marker per node. Markers are updated, never rebuilt. |
+| `src/components/SidePanel.jsx` | The panel beside the map: search, node details and the state list |
+| `src/components/ZoneCloth.jsx` | The woven zone strips in the header, with load and zone focus |
+| **Data and helpers** | |
+| `src/data/mockGrid.js` | The sample city: 4 zones, and 240 nodes on a grid of plots so they never overlap. The same city appears on every load. |
+| `src/lib/states.js` | Every state with its label and colour. This is the only JavaScript file with state colours. It also counts states, calculates load and describes power in words. |
+| `src/lib/nodeMarker.js` | Draws one node on the map canvas: its shape, charge fill, fault cross, and selected or dimmed look |
+| `src/lib/nodeDetails.js` | Finds a node by ID and formats its details as text |
+| `src/lib/weave.js` | Orders the threads and draws the woven cloth on a canvas |
+| `src/lib/*.test.js`, `src/data/*.test.js` | Tests for the files above |
+| **Styles** | |
+| `src/styles/theme.css` | The Handloom colours and fonts, as CSS variables |
+| `src/styles/layout.css` | The page layout, including the phone layout |
+| `src/styles/map.css`, `panel.css`, `zoneCloth.css` | Styles for the map, side panel and zone strips |
+| **Project files** | |
+| `public/gridweaver-icon.svg` | The browser tab icon |
+| `scripts/run-vitest.mjs` | Starts the tests. It prevents a Windows problem where the tests fail if the terminal spells the drive as `d:` instead of `D:`. |
+| `vite.config.js` | Vite settings |
+| `.oxlintrc.json` | Settings for `npm run lint` |
+| `package.json`, `package-lock.json` | The project's libraries and commands, with exact versions |
 
 ## Node message format
 
-The frontend expects each node update to look like this:
+The dashboard expects each node update to look like this:
 
 ```json
 {
@@ -91,9 +81,16 @@ The frontend expects each node update to look like this:
 }
 ```
 
-- `type` is `SOLAR` or `BATTERY`.
-- `powerKw` is positive when the node feeds the grid and negative when it draws power.
-- `chargePct` is `null` for solar nodes.
+| Field | Meaning |
+| --- | --- |
+| `nodeId` | A unique ID, such as `SOL-00001` or `BAT-00012` |
+| `type` | `SOLAR` or `BATTERY` |
+| `zone` | The zone the node is in: `A`, `B`, `C` or `D` |
+| `lat`, `lng` | The node's position |
+| `powerKw` | Positive when the node feeds the grid, negative when it draws power |
+| `chargePct` | Battery charge from 0 to 100. `null` for solar. |
+| `state` | See the table below |
+| `timestamp` | When the reading was taken, in ISO 8601 format |
 
 | State | Used by | Colour |
 | --- | --- | --- |
@@ -105,43 +102,18 @@ The frontend expects each node update to look like this:
 
 ### To agree before connecting the backend
 
-- **Solar states:** the backend model uses `ACTIVE`, `INACTIVE` and `FAULT`, while the frontend expects `GENERATING` and `FAULT`.
-- **Zone:** the backend models do not have a zone yet.
-- **Smart meters:** the backend has a model for them, but this message format does not include them.
+- **ID name:** the backend and simulator call it `deviceId`, while the dashboard expects `nodeId`.
+- **Solar states:** the backend uses `ACTIVE`, `INACTIVE` and `FAULT`, while the dashboard expects `GENERATING` and `FAULT`.
+- **Smart meters:** the backend has them, but this format does not include them yet.
 
-## Run it
+## Coming next
 
-You need Node.js 22.12 or newer.
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open the address shown in the terminal, usually http://localhost:5173.
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Starts the app for development |
-| `npm run build` | Builds the production version into `dist` |
-| `npm run preview` | Serves the built version locally |
-| `npm run lint` | Checks the code for common mistakes |
-| `npm test` | Runs the Vitest tests |
+- Statistics panels
+- Event log
+- Power flow lines
+- Heatmaps
+- Live updates from the backend over WebSocket
 
 ## Built with
 
-- React and Vite, in plain JavaScript
-- Plain CSS
-- Anybody and Hanken Grotesk fonts
-- Vitest for tests
-- Leaflet and OpenStreetMap for the map
-
-## Folders
-
-| Folder | What goes in it |
-| --- | --- |
-| `src/components` | React components |
-| `src/data` | Sample data |
-| `src/lib` | Helper functions and the map marker |
-| `src/styles` | Theme, layout and map CSS |
+React and Vite in plain JavaScript, Leaflet with OpenStreetMap tiles, plain CSS, the Anybody and Hanken Grotesk fonts, and Vitest for tests.
