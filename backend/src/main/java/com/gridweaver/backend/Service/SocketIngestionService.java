@@ -13,6 +13,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 
 import com.gridweaver.backend.DeviceHandling.ConnectionHandler;
+import com.gridweaver.backend.DeviceHandling.DeviceSession;
 
 import jakarta.annotation.PreDestroy;
 
@@ -24,8 +25,6 @@ public class SocketIngestionService {
     private final VirtualThreadService virtualThreadService;
 
     private final ExecutorService deviceExecutor;
-
-    private final Set<Socket> activeSockets= new ConcurrentHashMap().newKeySet();
 
    private  ServerSocket serverSocket;
 
@@ -59,7 +58,7 @@ public class SocketIngestionService {
      while(running){
         try{
             Socket socket = serverSocket.accept();
-            activeSockets.add(socket);
+            connectionRegistry.getDevice().put(socket,null);
 
             if(!running){
                 relaseSocket(socket);
@@ -91,9 +90,14 @@ public class SocketIngestionService {
      }
    }
 
-   void relaseSocket(Socket socket){
+   public void relaseSocket(Socket socket){
 
-     activeSockets.remove(socket);
+     DeviceSession deviceSession = connectionRegistry.getDevice().get(socket);
+
+
+
+    connectionRegistry.getDevice().remove(socket);
+    connectionRegistry.getSocketSession().remove(deviceSession);
     try{
         socket.close();
     }
@@ -111,7 +115,7 @@ public class SocketIngestionService {
         }
 
     } finally{
-        activeSockets.forEach(this::relaseSocket);
+        connectionRegistry.getDevice().forEach((socket, session) -> this.relaseSocket(socket));
     }
   }
 }

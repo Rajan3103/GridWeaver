@@ -23,12 +23,13 @@ import com.gridweaver.backend.DeviceHandling.DTO.HeartBeat;
 import com.gridweaver.backend.DeviceHandling.DTO.SmartMeterTelemetry;
 
 import com.gridweaver.backend.DeviceHandling.DTO.SolarTelemetry;
-import com.gridweaver.backend.Entity.SocketSession;
 import com.gridweaver.backend.Repository.BatteryNodeRepository;
 import com.gridweaver.backend.Repository.SmartMeterRepository;
-import com.gridweaver.backend.Repository.SocketSessionRepository;
+
 import com.gridweaver.backend.Repository.SolarNodeRepository;
 import com.gridweaver.backend.Service.ConnectionRegistry;
+import com.gridweaver.backend.Service.DeviceCredentialService;
+import com.gridweaver.backend.Service.SocketIngestionService;
 
 import tools.jackson.databind.JsonNode;
 
@@ -36,6 +37,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import com.gridweaver.backend.Entity.BatteryNode;
 import com.gridweaver.backend.Entity.GridNode.ConnectionStatus;
+import com.gridweaver.backend.Entity.GridNode.NodeType;
 import com.gridweaver.backend.Entity.SolarNode;
 import com.gridweaver.backend.Exceptions.DeviceNotFountException;
 import com.gridweaver.backend.Exceptions.UnAuthenticatedDeviceException;
@@ -46,7 +48,6 @@ import com.gridweaver.backend.Entity.SmartMeter;
 import com.gridweaver.backend.Entity.SolarNode;
 
 public class ConnectionHandler {
-    private SocketSessionRepository socketSessionRepository;
 
     private ObjectMapper objectMapper;
 
@@ -54,16 +55,21 @@ public class ConnectionHandler {
     private SolarNodeRepository solarNodeRepository;
     private SmartMeterRepository smartMeterRepository;
 
+    private DeviceCredentialService deviceCredentialService;
+
     private final ConnectionRegistry connectionRegistry;
 
+    private final SocketIngestionService socketIngestionService;
 
 
-    ConnectionHandler(SocketSessionRepository socketSessionRepository,BatteryNodeRepository batteryNodeRepository,SolarNodeRepository solarNodeRepository,SmartMeterRepository smartMeterRepository,ConnectionRegistry connectionRegistry){
-      this.socketSessionRepository=socketSessionRepository;
+    ConnectionHandler(SocketIngestionService socketIngestionService,BatteryNodeRepository batteryNodeRepository,SolarNodeRepository solarNodeRepository,SmartMeterRepository smartMeterRepository,ConnectionRegistry connectionRegistry,DeviceCredentialService deviceCredentialService){
+
       this.batteryNodeRepository=batteryNodeRepository;
       this.solarNodeRepository=solarNodeRepository;
       this.smartMeterRepository=smartMeterRepository;
       this.connectionRegistry=connectionRegistry;
+      this.deviceCredentialService=deviceCredentialService;
+      this.socketIngestionService = socketIngestionService;
     }
    public void handle(Socket socket){
       UUID deviceId=null;
@@ -83,7 +89,7 @@ public class ConnectionHandler {
         String messageType=json.get("messageType").asString();
 
         if(messageType=="AUTHENTICATION"){
-          deviceId= handleAuthentication(message,socket);
+           handleAuthentication(message,socket);
         }
 
         if(messageType=="TELEMETRY"){
@@ -102,14 +108,13 @@ public class ConnectionHandler {
       }
       finally{
          if(deviceId!=null){
-         SocketSession session= socketSessionRepository.findByDeviceId(deviceId);
-          DeviceType deviceType=session.getDeviceType();
-
+           DeviceSession deviceSession=connectionRegistry.getDevice().get(socket);
+           DeviceType deviceType = deviceSession.getDeviceType();
           if(deviceType==DeviceType.BATTERY_NODE){
             BatteryNode batteryNode = batteryNodeRepository.findById(deviceId).orElseThrow(()->new DeviceNotFountException("device not found"));
             batteryNode.setConnectionStatus(ConnectionStatus.OFFLINE);
             batteryNodeRepository.save(batteryNode);
-            socketSessionRepository.deleteById(deviceId);
+            socketIngestionService.relaseSocket(socket);
 
           }
           else if (deviceType == DeviceType.SOLAR_NODE) {
@@ -117,7 +122,7 @@ public class ConnectionHandler {
                 .orElseThrow(()->new DeviceNotFountException("device not found"));
                 solarNode.setConnectionStatus( ConnectionStatus.OFFLINE);
                 solarNodeRepository.save(solarNode);
-                socketSessionRepository.deleteById(deviceId);
+                socketIngestionService.relaseSocket(socket);
 
           }
           else if (deviceType == DeviceType.SMART_METER) {
@@ -125,7 +130,7 @@ public class ConnectionHandler {
                 .orElseThrow(()-> new DeviceNotFountException("device not found"));
                 smartMeter.setConnectionStatus(ConnectionStatus.OFFLINE);
                 smartMeterRepository.save(smartMeter);
-                socketSessionRepository.deleteById(deviceId);
+                socketIngestionService.relaseSocket(socket);
           }
           else{
             throw new UnknownDeviceException("unknown device!");
@@ -139,37 +144,55 @@ public class ConnectionHandler {
   }
 
 
-private UUID handleAuthentication(String message,Socket socket){
+private void handleAuthentication(String message,Socket socket){
   //need to rewrite the authentication logic after introducing two hashmaps.
   //need to store socketsession in runtime memory.
     DeviceAuthenticationRequest request = objectMapper.readValue(message,DeviceAuthenticationRequest.class);
 
-    String deviceIdentifier=request.getDeviceIdentifier();
+    DeviceType deviceType = request.getDeviceType();
+    UUID deviceId = request.getDeviceId();
 
-    SocketSession session = socketSessionRepository.findByDeviceIdentifier(deviceIdentifier);
+    if(deviceType==DeviceType.BATTERY_NODE){
+      if(!batteryNodeRepository.existsById(deviceId)){
+         throw new DeviceNotFountException("device not found");
 
-    if(session!=null){
-      return session.getDeviceId();
+      }
+
     }
 
+    else if(deviceType==DeviceType.SOLAR_NODE){
+      if(!solarNodeRepository.existsById(deviceId)){
+
+
+        throw new DeviceNotFountException("device not found");
+      }
+
+
+    else if(deviceType==DeviceType.SMART_METER){
+      if(!smartMeterRepository.existsById(deviceId)){
+
+            throw new DeviceNotFountException("device not found");
+      }
+    }
     else{
-      session = new SocketSession();
+      throw new UnknownDeviceException("unknown device type");
+    }
 
-      session.setDeviceId(request.getDeviceId());
-      session.setDeviceIdentifier(deviceIdentifier);
-      session.setAuthenticated(true);
-      session.setDeviceType(request.getDeviceType());
-      socketSessionRepository.save(session);
+      DeviceSession deviceSession = new DeviceSession();
 
-
-      return session.getDeviceId();
+      deviceSession.setDeviceId(request.getDeviceId());
+      deviceSession.setDeviceIdentifier(request.getDeviceIdentifier());
+      deviceSession.setSecretToken(request.getSecretToken());
+      deviceSession.setDeviceType(request.getDeviceType());
+       connectionRegistry.getDevice().put(socket,deviceSession);
+       connectionRegistry.getSocketSession().put(request.getDeviceId(),socket);
     }
 
 }
 
 boolean isAuthenticated(UUID deviceId){
- SocketSession socketSession= socketSessionRepository.findByDeviceId(deviceId);
- if(socketSession==null){
+
+ if(connectionRegistry.getSocketSession().getOrDefault(deviceId, null)!=null){
   return false;
  }
  return true;
@@ -183,10 +206,10 @@ void handleTelemetry(JsonNode json){
     handleBatteryTelemetry(json.asString());
   }
   else if(deviceType=="SOLAR_NODE"){
-
+     handleSolarTelemetry(json.asString());
   }
   else if(deviceType=="SMART_METER"){
-
+     handleSmartMeterTelemetry(json.asString());
   }
 
   else{

@@ -12,4 +12,6 @@ public interface SmartMeterRepository extends JpaRepository<SmartMeter,UUID>{
 Optional<SmartMeter> findByDeviceIdentifier(String deviceIdentifier);
 
 Optional<SmartMeter> findById(UUID deviceId);
+
+boolean existsById(UUID id);
 }

@@ -12,4 +12,6 @@ public interface BatteryNodeRepository extends JpaRepository<BatteryNode,UUID> {
 
     Optional<BatteryNode> findByDeviceId(UUID deviceId);
 
+    boolean existsById(UUID id);
+
 }
