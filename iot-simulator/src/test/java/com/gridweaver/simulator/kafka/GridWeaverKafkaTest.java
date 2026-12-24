@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.TopicPartition;
@@ -64,7 +65,7 @@ class GridWeaverKafkaTest {
     @Test
     void consumerForwardsValidEventAndSkipsMalformedOrIncompleteMessages() {
         List<JsonNode> received = new ArrayList<>();
-        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, received::add);
+        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, (Consumer<JsonNode>) received::add);
 
         String validJson = """
                 {
@@ -87,7 +88,7 @@ class GridWeaverKafkaTest {
     @Test
     void consumerStopsAcceptingEventsAfterShutdown() {
         List<JsonNode> received = new ArrayList<>();
-        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, received::add);
+        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, (Consumer<JsonNode>) received::add);
 
         assertTrue(consumer.isAcceptingEvents());
         consumer.shutdown();

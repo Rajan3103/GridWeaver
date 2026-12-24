@@ -761,6 +761,45 @@ Next day's task: Wire `GridWeaverKafkaConsumer` to `KafkaIngestionBoundary` and 
 
 ---
 
+## Day 6 — 2026-12-24
+
+Date: 2026-12-24
+
+Day: 6
+
+Phase: Phase 3 / Phase 5 — Storm Disruption Engine & Consumer Integration
+
+Task: Add `StormDisruptionEngine` and `StormDisruptionTest`, and wire `GridWeaverKafkaConsumer` to `KafkaIngestionBoundary`
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/scenario/StormDisruptionEngine.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/scenario/StormDisruptionTest.java`
+
+Files modified:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/GridWeaverKafkaConsumer.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/GridWeaverKafkaTest.java`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `StormDisruptionEngine`: applies storm-induced `FAULT` status to active devices in storm-impacted zones (`applyStormDisruptions`) and restores faulted devices back to `ACTIVE` (`recoverFaultedDevices`).
+- Wired `GridWeaverKafkaConsumer` with an `@Autowired` constructor accepting `KafkaIngestionBoundary` (`KafkaConsumerBridge`) to validate and forward `KafkaIoTEvent` payloads.
+- `StormDisruptionTest`: verifies zone-scoped storm disruptions, recovery restoration, and consumer-to-bridge event forwarding.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 15, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 7, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- Constructor overload ambiguity between `Consumer<JsonNode>` and `KafkaIngestionBoundary` when passing method references/lambdas.
+
+How problems were solved:
+- Disambiguated delegating calls and test method references with explicit `(Consumer<JsonNode>)` casts.
+
+Next day's task: Add simulator & storm REST/CLI trigger or Spring Boot `@EmbeddedKafka` end-to-end producer-to-consumer integration test.
+
+---
+
 # 13. IMPORTANT PROJECT RULES
 
 - Follow the existing project architecture.
