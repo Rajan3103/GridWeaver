@@ -53,7 +53,7 @@ This is the planned design. The parts are being built separately and are not con
 | --- | --- | --- |
 | Page layout and theme | Header, map area and side panel in the Handloom theme | ✅ |
 | Sample city data | 4 zones and 240 nodes to build with until the backend is connected | ✅ |
-| City map | Shows the zones on a Leaflet map | ✅ |
+| City map | Shows the zones on a 3D globe with street, satellite and terrain views | ✅ |
 | Live markers | Shows each device, coloured by its state | 🚧 |
 | Node details and search | Shows one device's details, found by clicking or by ID | ✅ |
 | State filter | Highlights devices in one state, with a count for each | ✅ |
@@ -100,7 +100,7 @@ This is the planned design. The parts are being built separately and are not con
 
 | Part | Built with |
 | --- | --- |
-| Dashboard | React, Vite, JavaScript, Leaflet, plain CSS |
+| Dashboard | React, Vite, JavaScript, MapLibre GL, plain CSS |
 | Backend | Java 21, Spring Boot, MySQL, WebSocket |
 | Messaging | Apache Kafka |
 | Testing | Vitest for the dashboard, JUnit for Java |

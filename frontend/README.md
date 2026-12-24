@@ -28,7 +28,8 @@ Open the address shown in the terminal, usually http://localhost:5173.
 
 ## What it does
 
-- **Map:** OpenStreetMap tiles with 4 zones outlined. Each node is a marker on one shared canvas: solar panels are diamonds, batteries are cells filled to their charge level, and faults get a white cross.
+- **Map:** a 3D globe that becomes a flat city map as you zoom in, with 4 zones outlined. Each node has a small icon: solar panels are diamonds, batteries are cells filled to their charge level, and faults get a white cross. Zoomed out, one dot marks the grid; clicking it flies back to the city.
+- **Map views:** Street (OpenStreetMap), Satellite (Esri), Satellite + labels (Esri imagery with road and place names) and Terrain (OpenTopoMap). The buttons are at the top left of the map.
 - **Node details:** click a marker, or search by ID such as `bat-00012`, to see its type, state, zone, power, charge, position and last reading.
 - **State list:** a count of nodes in each state. Selecting a state dims all others on the map.
 - **Zone strips:** each zone appears in the header as woven cloth, one thread per node in its state colour, with the zone's load. "High" marks zones above 80%. Selecting a zone moves the map to it and counts only its nodes.
@@ -42,13 +43,14 @@ Open the address shown in the terminal, usually http://localhost:5173.
 | `src/main.jsx` | Starting point: loads the fonts and styles, then starts the app |
 | `src/App.jsx` | The page layout. It remembers the selected node, state filter and focused zone, and shares them with the map, header and panel. |
 | **Components** | |
-| `src/components/GridMap.jsx` | The Leaflet map: tiles, zone outlines and labels, and one marker per node. Markers are updated, never rebuilt. |
+| `src/components/GridMap.jsx` | The MapLibre map: the globe, the view buttons, zone outlines and labels, and one icon per node. Only nodes that change are sent to the map. |
 | `src/components/SidePanel.jsx` | The panel beside the map: search, node details and the state list |
 | `src/components/ZoneCloth.jsx` | The woven zone strips in the header, with load and zone focus |
 | **Data and helpers** | |
 | `src/data/mockGrid.js` | The sample city: 4 zones, and 240 nodes on a grid of plots so they never overlap. The same city appears on every load. |
 | `src/lib/states.js` | Every state with its label and colour. This is the only JavaScript file with state colours. It also counts states, calculates load and describes power in words. |
-| `src/lib/nodeMarker.js` | Draws one node on the map canvas: its shape, charge fill, fault cross, and selected or dimmed look |
+| `src/lib/mapViews.js` | The four map views, their tile servers and credits, and the starting map style with the globe |
+| `src/lib/markerIcons.js` | Draws the node icons: shape, charge fill, fault cross, and the larger ringed icon for the selected node. Each look is drawn once and shared. |
 | `src/lib/nodeDetails.js` | Finds a node by ID and formats its details as text |
 | `src/lib/weave.js` | Orders the threads and draws the woven cloth on a canvas |
 | `src/lib/*.test.js`, `src/data/*.test.js` | Tests for the files above |
@@ -116,4 +118,4 @@ The dashboard expects each node update to look like this:
 
 ## Built with
 
-React and Vite in plain JavaScript, Leaflet with OpenStreetMap tiles, plain CSS, the Anybody and Hanken Grotesk fonts, and Vitest for tests.
+React and Vite in plain JavaScript, MapLibre GL with OpenStreetMap, Esri and OpenTopoMap tiles, plain CSS, the Anybody and Hanken Grotesk fonts, and Vitest for tests.
