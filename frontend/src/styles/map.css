@@ -50,3 +50,14 @@
 .leaflet-bar a {
   color: var(--color-peacock);
 }
+
+/* Clear keyboard focus on the map itself (arrow keys pan, + and - zoom) and on its controls. */
+.grid-map.leaflet-container:focus-visible {
+  outline: 3px solid var(--color-peacock);
+  outline-offset: -3px;
+}
+
+.grid-map .leaflet-control a:focus-visible {
+  outline: 3px solid var(--color-peacock);
+  outline-offset: 1px;
+}

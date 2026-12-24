@@ -12,6 +12,12 @@ const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
+// True when the user has asked their device for less motion.
+// The map then jumps straight to new views instead of animating.
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 // Lists every side of every zone, keeping a shared side only once.
 function uniqueEdges(zones) {
   const edges = new Map()
@@ -43,7 +49,14 @@ function GridMap({ zones, nodes, selectedId, stateFilter, focusedZone, onSelect 
 
   // 1. Create the map once.
   useEffect(() => {
-    const map = L.map(containerRef.current, { zoomControl: false }).setView(CITY_CENTRE, START_ZOOM)
+    const animate = !prefersReducedMotion()
+    const map = L.map(containerRef.current, {
+      zoomControl: false,
+      zoomAnimation: animate,
+      fadeAnimation: animate,
+      markerZoomAnimation: animate,
+      inertia: animate, // the map keeps gliding after a drag
+    }).setView(CITY_CENTRE, START_ZOOM)
     L.control.zoom({ position: 'bottomright' }).addTo(map)
     L.tileLayer(TILE_URL, {
       attribution: TILE_ATTRIBUTION,
@@ -110,7 +123,9 @@ function GridMap({ zones, nodes, selectedId, stateFilter, focusedZone, onSelect 
     const areas = zoneAreasRef.current
     const focused = areas.get(focusedZone)
     const bounds = focused ? focused.getBounds() : L.featureGroup([...areas.values()]).getBounds()
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24] })
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [24, 24], animate: !prefersReducedMotion() })
+    }
   }, [zones, focusedZone])
 
   // 3. Keep one marker per node. Existing markers are updated, never rebuilt,
@@ -159,7 +174,7 @@ function GridMap({ zones, nodes, selectedId, stateFilter, focusedZone, onSelect 
     if (!marker) return
     const map = mapRef.current
     if (!map.getBounds().pad(-0.1).contains(marker.getLatLng())) {
-      map.panTo(marker.getLatLng())
+      map.panTo(marker.getLatLng(), { animate: !prefersReducedMotion() })
     }
   }, [selectedId])
 
