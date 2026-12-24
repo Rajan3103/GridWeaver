@@ -1,63 +1,103 @@
-/* Map styles. Leaflet draws the map; these rules make it match the Handloom theme. */
-.grid-map {
+/* Map styles. MapLibre draws the map; these rules make it match the Handloom theme. */
+.map-shell {
+  position: relative;
   height: 100%;
-  background: var(--color-mist); /* shows while tiles load */
 }
 
-.grid-map.leaflet-container {
+/* The deep peacock shows as "space" around the globe when zoomed out. */
+.grid-map {
+  height: 100%;
+  background: radial-gradient(circle at 50% 45%, #134e58 0%, #0b3a42 45%, #051d22 100%);
   font-family: var(--font-body);
 }
 
-/* Tints the OpenStreetMap tiles towards mist. */
-.map-tiles {
-  filter: grayscale(0.85) sepia(0.25) hue-rotate(120deg) brightness(1.04) contrast(0.9);
-}
-
-/* Zone areas: a light peacock fill. */
-.zone-area {
-  stroke: none;
-  fill: var(--color-peacock);
-  fill-opacity: 0.04;
-}
-
-/* Zone borders: dashed peacock lines. */
-.zone-outline {
-  stroke: var(--color-peacock);
-  stroke-width: 2.5;
-  stroke-dasharray: 8 6;
-  fill: none;
-}
-
-/* "Zone A" labels in the middle of each zone. */
-.leaflet-tooltip.zone-label {
+/* "Zone A" labels in the top-left corner of each zone. */
+.zone-label {
   padding: 2px 10px;
-  border: 0;
   border-radius: 999px;
   background: var(--color-peacock);
-  box-shadow: none;
   color: var(--color-cloth);
   font-family: var(--font-headline);
   font-size: 0.875rem;
   font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none; /* clicks pass through to the nodes underneath */
 }
 
-/* Hides the small arrow Leaflet adds to tooltips. */
-.leaflet-tooltip.zone-label::before {
+.grid-map.is-far .zone-label {
   display: none;
 }
 
-/* Zoom buttons in theme colours. */
-.leaflet-bar a {
+/* The view switcher: Street, Satellite, Satellite + labels, Terrain. */
+.map-views {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--color-cloth);
+  box-shadow: 0 1px 4px rgb(11 58 66 / 0.3);
+}
+
+.map-view-button {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-peacock);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.map-view-button:hover {
+  border-color: var(--color-peacock);
+}
+
+.map-view-button[aria-pressed='true'] {
+  background: var(--color-peacock);
+  color: var(--color-cloth);
+  font-weight: 700;
+}
+
+.map-view-button:focus-visible {
+  outline: 3px solid var(--color-turmeric);
+  outline-offset: 1px;
+}
+
+/* Zoom and compass buttons in theme colours. */
+.grid-map .maplibregl-ctrl-group button {
   color: var(--color-peacock);
 }
 
 /* Clear keyboard focus on the map itself (arrow keys pan, + and - zoom) and on its controls. */
-.grid-map.leaflet-container:focus-visible {
+.grid-map .maplibregl-canvas:focus-visible {
   outline: 3px solid var(--color-peacock);
   outline-offset: -3px;
 }
 
-.grid-map .leaflet-control a:focus-visible {
+.grid-map .maplibregl-ctrl button:focus-visible,
+.grid-map .maplibregl-ctrl a:focus-visible,
+.grid-map .maplibregl-ctrl summary:focus-visible {
   outline: 3px solid var(--color-peacock);
   outline-offset: 1px;
+}
+
+/* On phones the view buttons get smaller so all four fit. */
+@media (max-width: 720px) {
+  .map-views {
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+  }
+
+  .map-view-button {
+    padding: 4px 8px;
+    font-size: 0.8125rem;
+  }
 }
