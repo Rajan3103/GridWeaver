@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.TopicPartition;
@@ -64,7 +65,7 @@ class GridWeaverKafkaTest {
     @Test
     void consumerForwardsValidEventAndSkipsMalformedOrIncompleteMessages() {
         List<JsonNode> received = new ArrayList<>();
-        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, received::add);
+        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, (Consumer<JsonNode>) received::add);
 
         String validJson = """
                 {
@@ -87,7 +88,7 @@ class GridWeaverKafkaTest {
     @Test
     void consumerStopsAcceptingEventsAfterShutdown() {
         List<JsonNode> received = new ArrayList<>();
-        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, received::add);
+        GridWeaverKafkaConsumer consumer = new GridWeaverKafkaConsumer(objectMapper, (Consumer<JsonNode>) received::add);
 
         assertTrue(consumer.isAcceptingEvents());
         consumer.shutdown();
@@ -155,5 +156,42 @@ class GridWeaverKafkaTest {
         boundary.onEvent(event);
         assertEquals(1, ingested.size());
         assertEquals("evt-010", ingested.get(0).eventId());
+    }
+
+    @Test
+    void kafkaConsumerBridgeTracksNormalAndStormEvents() {
+        KafkaConsumerBridge bridge = new KafkaConsumerBridge();
+
+        KafkaIoTEvent normalEvent = new KafkaIoTEvent(
+                "evt-100",
+                "device-001",
+                "A",
+                "SOLAR_READING",
+                "2026-12-23T15:00:00Z",
+                Map.of("powerOutput", 110.0),
+                "NORMAL");
+        KafkaIoTEvent stormEvent = new KafkaIoTEvent(
+                "evt-101",
+                "device-002",
+                "B",
+                "FAULT_EVENT",
+                "2026-12-23T15:00:05Z",
+                Map.of("power", 0.0),
+                "STORM");
+        KafkaIoTEvent invalidEvent = new KafkaIoTEvent(
+                "",
+                "device-003",
+                "C",
+                "SOLAR_READING",
+                "2026-12-23T15:00:05Z",
+                Map.of(),
+                "NORMAL");
+
+        bridge.onEvent(normalEvent);
+        bridge.onEvent(stormEvent);
+        bridge.onEvent(invalidEvent);
+
+        assertEquals(2, bridge.getTotalEvents());
+        assertEquals(1, bridge.getStormEvents());
     }
 }

@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
@@ -31,7 +32,20 @@ public class GridWeaverKafkaConsumer {
     private final AtomicBoolean acceptingEvents = new AtomicBoolean(true);
 
     public GridWeaverKafkaConsumer(ObjectMapper objectMapper) {
-        this(objectMapper, event -> log.debug("Validated IoT event for device={}", event.path("deviceId").asText()));
+        this(objectMapper, (Consumer<JsonNode>) event ->
+                log.debug("Validated IoT event for device={}", event.path("deviceId").asText()));
+    }
+
+    @Autowired
+    public GridWeaverKafkaConsumer(ObjectMapper objectMapper, KafkaIngestionBoundary ingestionBoundary) {
+        this(objectMapper, (Consumer<JsonNode>) node -> {
+            KafkaIoTEvent event = objectMapper.convertValue(node, KafkaIoTEvent.class);
+            if (event.isValid()) {
+                ingestionBoundary.onEvent(event);
+            } else {
+                log.warn("Event failed KafkaIoTEvent validation for device={}", node.path("deviceId").asText());
+            }
+        });
     }
 
     public GridWeaverKafkaConsumer(ObjectMapper objectMapper, Consumer<JsonNode> ingestionHandler) {

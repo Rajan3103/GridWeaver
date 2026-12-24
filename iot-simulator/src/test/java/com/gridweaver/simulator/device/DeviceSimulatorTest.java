@@ -110,4 +110,14 @@ class DeviceSimulatorTest {
         runner.stop();
         assertFalse(runner.isRunning());
     }
+
+    @Test
+    void devicesAreAssignedWithinFrontendCityZones() {
+        DeviceRegistry registry = new DeviceRegistry(8);
+        for (VirtualDevice device : registry.getAllDevices()) {
+            CityZone zone = CityZone.valueOf(device.getZoneId());
+            assertTrue(device.getLatitude() >= zone.getMinLat() && device.getLatitude() <= zone.getMaxLat());
+            assertTrue(device.getLongitude() >= zone.getMinLng() && device.getLongitude() <= zone.getMaxLng());
+        }
+    }
 }
