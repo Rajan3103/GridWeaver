@@ -1,58 +1,42 @@
 package com.gridweaver.backend.Entity;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.UUID;
-import com.gridweaver.backend.Entity.GridNode.ConnectionStatus;
 import jakarta.persistence.Entity;
-import lombok.Data;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
-@Data
+@Getter
+@Setter
 public class SmartMeter extends GridNode {
 
-    private UUID id;
-
-    //categorizes consumer demand
+    // categorizes consumer demand
+    @Enumerated(EnumType.STRING)
     private ConsumerType consumerType;
 
-    //max configured consumer load
+    // max configured consumer load
     private Double maxLoad;
 
-    //current consumer demand
+    // current consumer demand
     private Double currentPowerConsumption;
 
-    //total energy consumed
+    // total energy consumed
     private Double totalEnergyConsumed;
 
     private Double voltage;
 
     private Double current;
 
-    //represents active-to-apparent power ratio
+    // represents active-to-apparent power ratio
     private Double powerFactor;
 
-    //monitors grid frequency
+    // monitors grid frequency
     private Double frequency;
 
-    private Double latitude;
-
-    private Double longitude;
-
-    private String hashToken;
-
-    private ConnectionStatus connectionStatus;
-
-    private LocalDateTime createdAt;
-
-    private LocalDateTime updatedAt;
-
-    private LocalDateTime lastSeen;
-
-    public enum ConsumerType{
-      RESIDENTIAL,
-      COMMERCIAL,
-      INDUSTRIAL
+    public enum ConsumerType {
+        RESIDENTIAL,
+        COMMERCIAL,
+        INDUSTRIAL
     }
-
 }

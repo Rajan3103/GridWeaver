@@ -4,28 +4,50 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.data.geo.Polygon;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Transient;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
+@Getter
+@Setter
 public class GridZone {
-private UUID id;
 
-private String name;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Setter(AccessLevel.NONE)
+    private UUID id;
 
-private String description;
+    private String name;
 
-private Double latitude;
+    private String description;
 
-private Double longitude;
+    private Double latitude;
 
-//need to work on this attribute
-private Polygon boundary;
+    private Double longitude;
 
-private List<GridNode> nodes;
+    // Spatial/GeoJSON mapping pending GIS query strategy
+    @Transient
+    private Polygon boundary;
 
-private LocalDateTime createdAt;
+    @OneToMany(mappedBy = "gridZone")
+    private List<GridNode> nodes;
 
-private LocalDateTime updatedAt;
+    @CreationTimestamp
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime updatedAt;
 }

@@ -1,3 +1,28 @@
 spring:
   application:
     name: backend
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/gridweaver?createDatabaseIfNotExist=true}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+
+gridweaver:
+  socket:
+    enabled: ${GRIDWEAVER_SOCKET_ENABLED:true}
+    host: ${GRIDWEAVER_SOCKET_HOST:localhost}
+    port: ${GRIDWEAVER_SOCKET_PORT:9090}
+    backlog: ${GRIDWEAVER_SOCKET_BACKLOG:1024}
+    max-connections: ${GRIDWEAVER_SOCKET_MAX_CONNECTIONS:60000}
+    auth-timeout-ms: ${GRIDWEAVER_SOCKET_AUTH_TIMEOUT_MS:3000}
+    idle-timeout-ms: ${GRIDWEAVER_SOCKET_IDLE_TIMEOUT_MS:15000}
+    max-frame-chars: ${GRIDWEAVER_SOCKET_MAX_FRAME_CHARS:16384}

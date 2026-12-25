@@ -1,68 +1,64 @@
 package com.gridweaver.backend.NodeRegistration;
 
-import java.math.BigDecimal;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.gridweaver.backend.Entity.BatteryNode;
 import com.gridweaver.backend.Entity.BatteryNode.BatteryState;
+import com.gridweaver.backend.Entity.GridNode.NodeType;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse.DeviceType;
 import com.gridweaver.backend.NodeRegistration.DTO.Request.BatteryNodeRegistrationRequest;
 import com.gridweaver.backend.Repository.BatteryNodeRepository;
-import com.gridweaver.backend.Service.DeviceCredentialService;
 
+@Service
 public class BatteryNodeRegistration {
-   BatteryNodeRepository batteryNodeRepository;
-   DeviceCredentialService deviceCredentialService;
 
-   BatteryNodeRegistration(BatteryNodeRepository batteryNodeRepository,DeviceCredentialService deviceCredentialService){
-this.batteryNodeRepository=batteryNodeRepository;
-this.deviceCredentialService=deviceCredentialService;
-   }
-    NodeRegistrationResponse registerBatteryNode(BatteryNodeRegistrationRequest registerBatteryNodeRequest){
-        String deviceIdentifier = registerBatteryNodeRequest.getDeviceIdentifier();
-        BatteryNode existingBatteryNode = batteryNodeRepository.findByDeviceIdentifier(deviceIdentifier).orElse(null);
+    private final BatteryNodeRepository batteryNodeRepository;
+    private final NodeRegistrationSupport registrationSupport;
 
-       if(existingBatteryNode !=null){
-         //this exception need to be handled
-           throw new RuntimeException("device already exist");
+    public BatteryNodeRegistration(
+            BatteryNodeRepository batteryNodeRepository,
+            NodeRegistrationSupport registrationSupport) {
+        this.batteryNodeRepository = batteryNodeRepository;
+        this.registrationSupport = registrationSupport;
+    }
+
+    @Transactional
+    public NodeRegistrationResponse registerBatteryNode(BatteryNodeRegistrationRequest request) {
+        if (request.getMinChargeThreshold() >= request.getMaxChargeThreshold()) {
+            throw new IllegalArgumentException("minChargeThreshold must be less than maxChargeThreshold");
+        }
+        if (request.getMinChargingPower() != null
+                && request.getMinChargingPower() > request.getMaxChargingPower()) {
+            throw new IllegalArgumentException("minChargingPower must be <= maxChargingPower");
         }
 
+        String deviceIdentifier = registrationSupport.normalizeAndCheckUnique(request.getDeviceIdentifier());
 
+        BatteryNode newBatteryNode = new BatteryNode();
+        String rawToken = registrationSupport.initializeCommonFields(
+                newBatteryNode,
+                deviceIdentifier,
+                NodeType.BATTERY,
+                request.getLatitude(),
+                request.getLongitude());
 
-            BatteryNode newBatteryNode = new BatteryNode();
+        newBatteryNode.setEnergyCapacity(request.getEnergyCapacity());
+        newBatteryNode.setMaxChargingPower(request.getMaxChargingPower());
+        newBatteryNode.setMaxDischargingPower(request.getMaxDischargingPower());
+        newBatteryNode.setMinChargeThreshold(request.getMinChargeThreshold());
+        newBatteryNode.setMaxChargeThreshold(request.getMaxChargeThreshold());
+        newBatteryNode.setChargingEfficiency(request.getChargingEfficiency());
+        newBatteryNode.setStoredEnergy(0.0);
+        newBatteryNode.setCurrentChargingPower(0.0);
+        newBatteryNode.setCurrentDischargingPower(0.0);
+        newBatteryNode.setTotalEnergyCharged(0.0);
+        newBatteryNode.setTotalEnergyDischarged(0.0);
+        newBatteryNode.setCurrentState(BatteryState.IDLE);
+        newBatteryNode.setDesiredState(BatteryState.IDLE);
 
-            String secret_token = deviceCredentialService.generateToken();
-
-            String hashToken = deviceCredentialService.hashToken(secret_token);
-
-            newBatteryNode.setHashToken(secret_token);
-
-            newBatteryNode.setEnergyCapacity(registerBatteryNodeRequest.getEnergyCapacity());
-         newBatteryNode.setMaxChargingPower(registerBatteryNodeRequest.getMaxChargingPower());
-            newBatteryNode.setMaxDischargingPower(registerBatteryNodeRequest.getMaxDischargingPower());
-            newBatteryNode.setMinChargeThreshold(registerBatteryNodeRequest.getMinChargeThreshold());
-         newBatteryNode.setMaxChargeThreshold(registerBatteryNodeRequest.getMaxChargeThreshold());
-          newBatteryNode.setChargingEfficiency(registerBatteryNodeRequest.getChargingEfficiency());
-         newBatteryNode.setStoredEnergy(0.0);
-
-          newBatteryNode.setCurrentChargingPower(0.0);
-           newBatteryNode.setCurrentDischargingPower(0.0);
-           newBatteryNode.setTotalEnergyCharged(0.0);
-           newBatteryNode.setTotalEnergyDischarged(0.0);
-            newBatteryNode.setCurrrentState(BatteryState.IDLE);
-           newBatteryNode.setDesiredState(BatteryState.IDLE);
-           newBatteryNode.setVersion(0.0);
-            newBatteryNode.setLatitude(registerBatteryNodeRequest.getLatitude());
-            newBatteryNode.setLongitude(registerBatteryNodeRequest.getLongitude());
-
-            batteryNodeRepository.save(newBatteryNode);
-
-            NodeRegistrationResponse response= new NodeRegistrationResponse();
-            response.setDeviceId(newBatteryNode.getId().toString());
-            response.setDeviceIdentifier(newBatteryNode.getDeviceIdentifier());
-            response.setDeviceType(DeviceType.BATTERY_NODE);
-            response.setSecret_token(secret_token);
-            return response;
-
-}
+        BatteryNode saved = registrationSupport.saveNode(batteryNodeRepository, newBatteryNode, deviceIdentifier);
+        return registrationSupport.buildResponse(saved, DeviceType.BATTERY_NODE, rawToken);
+    }
 }

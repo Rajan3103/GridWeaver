@@ -1,6 +1,5 @@
 package com.gridweaver.backend.DeviceHandling.DTO;
 
-import java.time.Instant;
 import java.util.UUID;
 
 import com.gridweaver.backend.Entity.BatteryNode.BatteryState;
@@ -22,7 +21,7 @@ public class BatteryTelemetry {
 
     private Double totalEnergyDischarged;
 
-    private BatteryState curretnState;
+    private BatteryState currentState;
 
     private Double temperature;
 }

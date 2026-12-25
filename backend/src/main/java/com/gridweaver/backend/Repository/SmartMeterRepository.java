@@ -6,12 +6,8 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.gridweaver.backend.Entity.SmartMeter;
-import java.util.List;
 
-public interface SmartMeterRepository extends JpaRepository<SmartMeter,UUID>{
-Optional<SmartMeter> findByDeviceIdentifier(String deviceIdentifier);
+public interface SmartMeterRepository extends JpaRepository<SmartMeter, UUID> {
 
-Optional<SmartMeter> findById(UUID deviceId);
-
-boolean existsById(UUID id);
+    Optional<SmartMeter> findByDeviceIdentifier(String deviceIdentifier);
 }

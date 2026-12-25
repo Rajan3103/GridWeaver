@@ -1,46 +1,86 @@
 package com.gridweaver.backend.Entity;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
+@Getter
+@Setter
+@Inheritance(strategy = InheritanceType.JOINED)
 public class GridNode {
-private UUID id;
 
-private String deviceIdentifier;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Setter(AccessLevel.NONE)
+    private UUID id;
 
-private NodeType nodeType;
+    @Column(unique = true, nullable = false)
+    private String deviceIdentifier;
 
-private BigDecimal latitude;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private NodeType nodeType;
 
-private BigDecimal longitude;
+    private Double latitude;
 
-private GridZone gridZone;
+    private Double longitude;
 
-private ConnectionStatus connectionStatus;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "grid_zone_id")
+    private GridZone gridZone;
 
-private boolean enabled;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ConnectionStatus connectionStatus;
 
-private Instant lastSeenAt;
+    @Column(nullable = false)
+    private boolean enabled;
 
-private LocalDateTime createdAt;
+    private Instant lastSeenAt;
 
-private LocalDateTime updatedAt;
+    @CreationTimestamp
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime createdAt;
 
-private String hashToken;
+    @UpdateTimestamp
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime updatedAt;
 
-public enum NodeType{
-    SOLAR,
-    BATTERY,
-    SMART_METER
-}
+    @Column(unique = true, nullable = false)
+    private String hashToken;
 
-public enum ConnectionStatus{
-    ONLINE,
-    OFFLINE
-}
+    @Version
+    private Long version;
+
+    public enum NodeType {
+        SOLAR,
+        BATTERY,
+        SMART_METER
+    }
+
+    public enum ConnectionStatus {
+        ONLINE,
+        OFFLINE
+    }
 }

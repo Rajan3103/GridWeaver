@@ -1,62 +1,50 @@
 package com.gridweaver.backend.NodeRegistration;
 
-import javax.management.RuntimeErrorException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.gridweaver.backend.Entity.GridNode.NodeType;
 import com.gridweaver.backend.Entity.SmartMeter;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse.DeviceType;
 import com.gridweaver.backend.NodeRegistration.DTO.Request.SmartMeterRegistrationRequest;
 import com.gridweaver.backend.Repository.SmartMeterRepository;
-import com.gridweaver.backend.Service.DeviceCredentialService;
 
-import ch.qos.logback.core.pattern.parser.Node;
-
+@Service
 public class SmartMeterRegistration {
-    SmartMeterRepository smartMeterRepository;
-    DeviceCredentialService deviceCredentialService;
-    SmartMeterRegistration(SmartMeterRepository smartMeterRepository,DeviceCredentialService deviceCredentialService){
-        this.smartMeterRepository=smartMeterRepository;
-        this.deviceCredentialService=deviceCredentialService;
+
+    private final SmartMeterRepository smartMeterRepository;
+    private final NodeRegistrationSupport registrationSupport;
+
+    public SmartMeterRegistration(
+            SmartMeterRepository smartMeterRepository,
+            NodeRegistrationSupport registrationSupport) {
+        this.smartMeterRepository = smartMeterRepository;
+        this.registrationSupport = registrationSupport;
     }
 
-    NodeRegistrationResponse  registerSmartMeter(SmartMeterRegistrationRequest registerSmartMeterRequest){
-        String deviceIdentifier = registerSmartMeterRequest.getDeviceIdentifier();
-        SmartMeter existingSolarNode = smartMeterRepository.findByDeviceIdentifier(deviceIdentifier).orElse(null);
+    @Transactional
+    public NodeRegistrationResponse registerSmartMeter(SmartMeterRegistrationRequest request) {
+        String deviceIdentifier = registrationSupport.normalizeAndCheckUnique(request.getDeviceIdentifier());
 
-        if(existingSolarNode !=null){
-           throw new RuntimeException("device already exists");
-        }
-        else{
-            SmartMeter newSmartMeter = new SmartMeter();
+        SmartMeter newSmartMeter = new SmartMeter();
+        String rawToken = registrationSupport.initializeCommonFields(
+                newSmartMeter,
+                deviceIdentifier,
+                NodeType.SMART_METER,
+                request.getLatitude(),
+                request.getLongitude());
 
-            String secret_token = deviceCredentialService.generateToken();
+        newSmartMeter.setConsumerType(request.getConsumerType());
+        newSmartMeter.setCurrentPowerConsumption(0.0);
+        newSmartMeter.setMaxLoad(request.getMaxLoad());
+        newSmartMeter.setTotalEnergyConsumed(0.0);
+        newSmartMeter.setVoltage(request.getVoltage());
+        newSmartMeter.setCurrent(request.getCurrent());
+        newSmartMeter.setPowerFactor(request.getPowerFactor());
+        newSmartMeter.setFrequency(request.getFrequency());
 
-
-            String hashToken = deviceCredentialService.hashToken(secret_token);
-
-            newSmartMeter.setHashToken(secret_token);
-
-            newSmartMeter.setConsumerType(registerSmartMeterRequest.getConsumerType());
-            newSmartMeter.setCurrentPowerConsumption(0.0);
-            newSmartMeter.setMaxLoad(registerSmartMeterRequest.getMaxLoad());
-            newSmartMeter.setTotalEnergyConsumed(0.0);
-
-
-            newSmartMeter.setVoltage(registerSmartMeterRequest.getVoltage());
-            newSmartMeter.setCurrent(registerSmartMeterRequest.getCurrent());
-            newSmartMeter.setPowerFactor(registerSmartMeterRequest.getPowerFactor());
-            newSmartMeter.setFrequency(registerSmartMeterRequest.getFrequency());
-
-            smartMeterRepository.save(newSmartMeter);
-
-            NodeRegistrationResponse response = new NodeRegistrationResponse();
-            response.setDeviceId(newSmartMeter.getId().toString());
-            response.setDeviceIdentifier(deviceIdentifier);
-            response.setDeviceType(DeviceType.SMART_METER);
-            response.setSecret_token(secret_token);
-
-            return response;
-
-        }
+        SmartMeter saved = registrationSupport.saveNode(smartMeterRepository, newSmartMeter, deviceIdentifier);
+        return registrationSupport.buildResponse(saved, DeviceType.SMART_METER, rawToken);
     }
 }
