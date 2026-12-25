@@ -800,6 +800,45 @@ Next day's task: Add simulator & storm REST/CLI trigger or Spring Boot `@Embedde
 
 ---
 
+## Day 7 — 2026-12-25
+
+Date: 2026-12-25
+
+Day: 7
+
+Phase: Phase 5 / Phase 6 — Lifecycle Runner & EmbeddedKafka Integration
+
+Task: Add `SimulationLifecycleRunner` and `KafkaEmbeddedIntegrationTest` for end-to-end Kafka verification
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/service/SimulationLifecycleRunner.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/KafkaEmbeddedIntegrationTest.java`
+
+Files modified:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/KafkaIoTEvent.java`
+- `iot-simulator/src/main/resources/application.yaml`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `SimulationLifecycleRunner`: `ApplicationRunner` that optionally auto-starts `SimulationRunnerService` based on `gridweaver.simulator.auto-start` (`GRIDWEAVER_SIMULATOR_AUTO_START`, default `false`).
+- `KafkaEmbeddedIntegrationTest`: `@SpringBootTest` + `@EmbeddedKafka` end-to-end test verifying `GridWeaverKafkaProducer` -> Kafka broker -> `GridWeaverKafkaConsumer` -> `KafkaConsumerBridge`.
+- Annotated `KafkaIoTEvent.isValid()` with `@JsonIgnore` so Jackson does not serialize a `"valid"` field into Kafka JSON payloads.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 16, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 7, `KafkaEmbeddedIntegrationTest`: 1, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- `KafkaEmbeddedIntegrationTest` initially failed deserialization because Jackson serialized `KafkaIoTEvent.isValid()` as `"valid"` on the producer side.
+
+How problems were solved:
+- Added `@JsonIgnore` to `KafkaIoTEvent.isValid()` and waited for listener partition assignment with `ContainerTestUtils.waitForAssignment` in the integration test.
+
+Next day's task: Coordinate with Yashwanth & Koteeswari on Docker Kafka Compose setup and backend ingestion wiring.
+
+---
+
 # 13. IMPORTANT PROJECT RULES
 
 - Follow the existing project architecture.
