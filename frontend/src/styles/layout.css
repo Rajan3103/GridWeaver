@@ -45,16 +45,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.sample-tag {
-  padding: 1px 8px;
-  border: 1px solid var(--color-turmeric);
-  border-radius: 999px;
-  color: var(--color-turmeric);
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .app-header h1 {
   margin: 0;
   font-family: var(--font-headline);

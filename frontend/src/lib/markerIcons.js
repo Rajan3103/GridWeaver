@@ -28,10 +28,14 @@ function themeColor(name) {
   return themeColors.get(name)
 }
 
+// Battery fill is drawn in steps of 5%. A step is less than one pixel on the icon,
+// and it keeps the number of different pictures small when charges change all the time.
+const CHARGE_STEP = 5
+
 // The picture name for a node. Nodes that look the same share a name.
-// Battery charge is rounded to a whole percent, which is finer than the eye can see.
 export function iconName(node) {
-  const charge = node.type === 'BATTERY' ? Math.round(clampPct(node.chargePct)) : ''
+  const charge =
+    node.type === 'BATTERY' ? Math.round(clampPct(node.chargePct) / CHARGE_STEP) * CHARGE_STEP : ''
   return `${node.type}|${node.state}|${charge}`
 }
 
