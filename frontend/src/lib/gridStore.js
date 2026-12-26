@@ -19,6 +19,10 @@ export function createGridStore({ nodes = [], zones = [] } = {}) {
   // Lists are rebuilt only after a change, so an unchanged store gives the same list.
   let nodeList = null
   let zoneList = null
+  // Each zone's own node list, rebuilt only when a node in that zone changes.
+  // This lets each zone strip redraw only when its own zone changed.
+  let zoneNodeLists = null
+  const changedZones = new Set()
 
   return {
     // Puts in the new data for each node. Returns how many nodes changed.
@@ -29,6 +33,9 @@ export function createGridStore({ nodes = [], zones = [] } = {}) {
         if (current && sameNode(current, update)) continue
         nodeMap.set(update.nodeId, update)
         changed += 1
+        // A node that moved zone changes both its old and its new zone.
+        if (current) changedZones.add(current.zone)
+        changedZones.add(update.zone)
       }
       if (changed > 0) nodeList = null
       return changed
@@ -56,6 +63,20 @@ export function createGridStore({ nodes = [], zones = [] } = {}) {
     getNodes() {
       nodeList ??= [...nodeMap.values()]
       return nodeList
+    },
+
+    // A Map from zone ID to that zone's nodes. A zone with no changes keeps the same list.
+    getNodesByZone() {
+      if (zoneNodeLists && changedZones.size === 0) return zoneNodeLists
+      const grouped = Map.groupBy(nodeMap.values(), (node) => node.zone)
+      const lists = new Map()
+      for (const [zone, list] of grouped) {
+        const previous = zoneNodeLists?.get(zone)
+        lists.set(zone, previous && !changedZones.has(zone) ? previous : list)
+      }
+      changedZones.clear()
+      zoneNodeLists = lists
+      return lists
     },
 
     getZones() {

@@ -30,6 +30,7 @@ export function formatReadingTime(timestamp, timeZone) {
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    second: '2-digit', // live readings arrive every few seconds
     timeZone,
   }).format(date)
 }

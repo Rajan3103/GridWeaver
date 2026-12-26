@@ -54,9 +54,19 @@
   }
 }
 
-.connection-ignored {
+/* "Updated 2 s ago · 3 bad messages ignored" */
+.connection-meta {
   color: var(--color-cloth);
   font-size: 0.75rem;
-  opacity: 0.85;
   white-space: nowrap;
+}
+
+/* "Updated 2 s ago", or "No updates for 10 s" in turmeric when the data goes quiet. */
+.update-age {
+  font-variant-numeric: tabular-nums;
+}
+
+.update-age.is-stale {
+  color: var(--color-turmeric);
+  font-weight: 600;
 }

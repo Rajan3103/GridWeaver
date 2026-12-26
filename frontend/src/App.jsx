@@ -12,7 +12,10 @@ const WS_URL = import.meta.env.VITE_WS_URL ?? ''
 const GRID_OPTIONS = { sampleNodes: createMockNodes(), zones: ZONES }
 
 function App() {
-  const { nodes, zones, status, ignoredCount } = useGridSocket(WS_URL, GRID_OPTIONS)
+  const { nodes, nodesByZone, zones, status, ignoredCount, lastUpdateAt } = useGridSocket(
+    WS_URL,
+    GRID_OPTIONS,
+  )
   const [selectedId, setSelectedId] = useState(null)
   const [stateFilter, setStateFilter] = useState(null) // a state such as 'CHARGING', or null for all
   const [focusedZone, setFocusedZone] = useState(null) // a zone ID such as 'A', or null for the whole city
@@ -33,12 +36,17 @@ function App() {
     <div className="app">
       <header className="app-header">
         <h1>GridWeaver</h1>
-        <ZoneCloth zones={zones} nodes={nodes} focusedZone={focusedZone} onFocusZone={setFocusedZone} />
+        <ZoneCloth
+          zones={zones}
+          nodesByZone={nodesByZone}
+          focusedZone={focusedZone}
+          onFocusZone={setFocusedZone}
+        />
         <div className="city-summary">
           <span className="city-load">
             City load <strong>{loadPct(zones)}%</strong>
           </span>
-          <ConnectionStatus status={status} ignoredCount={ignoredCount} />
+          <ConnectionStatus status={status} ignoredCount={ignoredCount} lastUpdateAt={lastUpdateAt} />
         </div>
       </header>
 

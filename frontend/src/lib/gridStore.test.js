@@ -73,3 +73,33 @@ describe('applyZoneLoads', () => {
     expect(store.getZones()).toBe(before)
   })
 })
+
+describe('getNodesByZone', () => {
+  const inB = { ...solar, nodeId: 'SOL-00002', zone: 'B' }
+
+  it('groups nodes by zone', () => {
+    const store = createGridStore({ nodes: [battery, solar, inB] })
+    const byZone = store.getNodesByZone()
+    expect(byZone.get('A')).toEqual([battery, solar])
+    expect(byZone.get('B')).toEqual([inB])
+  })
+
+  it('keeps the same list for a zone that did not change', () => {
+    const store = createGridStore({ nodes: [battery, solar, inB] })
+    const before = store.getNodesByZone()
+    store.applyNodeUpdates([{ ...inB, powerKw: 1 }])
+    const after = store.getNodesByZone()
+    expect(after.get('A')).toBe(before.get('A'))
+    expect(after.get('B')).not.toBe(before.get('B'))
+    expect(store.getNodesByZone()).toBe(after) // nothing new since the last call
+  })
+
+  it('adds new nodes to their zone and moves nodes that change zone', () => {
+    const store = createGridStore({ nodes: [battery, solar] })
+    store.getNodesByZone()
+    store.applyNodeUpdates([inB, { ...solar, zone: 'B' }])
+    const byZone = store.getNodesByZone()
+    expect(byZone.get('A').map((node) => node.nodeId)).toEqual(['BAT-00012'])
+    expect(byZone.get('B').map((node) => node.nodeId)).toEqual(['SOL-00001', 'SOL-00002'])
+  })
+})

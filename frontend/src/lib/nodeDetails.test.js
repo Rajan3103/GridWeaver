@@ -34,7 +34,7 @@ describe('formatReadingTime', () => {
   it('shows the date and time in the given time zone', () => {
     const text = formatReadingTime('2026-12-19T12:00:00Z', 'Asia/Kolkata')
     expect(text).toContain('19 Dec 2026')
-    expect(text).toMatch(/5:30\s?pm/i)
+    expect(text).toMatch(/5:30:00\s?pm/i)
   })
 
   it('says Unknown for a broken timestamp', () => {

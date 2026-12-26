@@ -22,8 +22,10 @@ export function reconnectDelay(attempt) {
 // url: the backend WebSocket address. When it is empty, sample data is used.
 // sampleNodes, zones: the starting nodes for sample mode, and the zones with their outlines.
 //
-// Returns { nodes, zones, status, ignoredCount }.
+// Returns { nodes, nodesByZone, zones, status, ignoredCount, lastUpdateAt }.
 // status is 'sample', 'connecting' (first try), 'live' or 'reconnecting'.
+// nodesByZone keeps the same list for a zone until one of its nodes changes.
+// lastUpdateAt is when data last changed (milliseconds, as from Date.now()), or null.
 export function useGridSocket(url, { sampleNodes, zones }) {
   // The store lives for as long as the component. With a backend, the map starts
   // empty and zone demand starts at 0 until the backend sends real values.
@@ -34,7 +36,9 @@ export function useGridSocket(url, { sampleNodes, zones }) {
   )
   const [snapshot, setSnapshot] = useState(() => ({
     nodes: store.getNodes(),
+    nodesByZone: store.getNodesByZone(),
     zones: store.getZones(),
+    lastUpdateAt: null,
   }))
   const [status, setStatus] = useState(url ? 'connecting' : 'sample')
   const [ignoredCount, setIgnoredCount] = useState(0)
@@ -67,7 +71,12 @@ export function useGridSocket(url, { sampleNodes, zones }) {
       pendingNodes.clear()
       pendingZones.clear()
       if (changedNodes > 0 || changedZones > 0) {
-        setSnapshot({ nodes: store.getNodes(), zones: store.getZones() })
+        setSnapshot({
+          nodes: store.getNodes(),
+          nodesByZone: store.getNodesByZone(),
+          zones: store.getZones(),
+          lastUpdateAt: Date.now(),
+        })
       }
       if (ignored !== shownIgnored) {
         shownIgnored = ignored
@@ -138,5 +147,5 @@ export function useGridSocket(url, { sampleNodes, zones }) {
     }
   }, [url, store])
 
-  return { nodes: snapshot.nodes, zones: snapshot.zones, status, ignoredCount }
+  return { ...snapshot, status, ignoredCount }
 }
