@@ -43,7 +43,7 @@ The badge in the header shows where the data comes from: **Sample data**, **Conn
 - **Node details:** click a marker, or search by ID such as `bat-00012`, to see its type, state, zone, power, charge, position and last reading.
 - **State list:** a count of nodes in each state. Selecting a state dims all others on the map.
 - **Zone strips:** each zone appears in the header as woven cloth, one thread per node in its state colour, with the zone's load. "High" marks zones above 80%. Selecting a zone moves the map to it and counts only its nodes.
-- **Live updates:** updates are collected and shown together 4 times a second, so even thousands of updates a second do not freeze the page.
+- **Live updates:** updates are collected and shown together 4 times a second, so even thousands of updates a second do not freeze the page. Markers, zone strips, state counts, city load and the open details panel all follow the live data. Each zone strip redraws only when its own zone changed. A line under the badge says "Updated 2 s ago", or "No updates for 10 s" when the data goes quiet.
 - **Works everywhere:** phones from 390px wide, full keyboard use with visible focus, screen reader labels, and the device's reduced motion setting.
 
 ## Files
@@ -57,10 +57,12 @@ The badge in the header shows where the data comes from: **Sample data**, **Conn
 | `src/components/GridMap.jsx` | The MapLibre map: the globe, the view buttons, zone outlines and labels, and one icon per node. Only nodes that change are sent to the map. |
 | `src/components/SidePanel.jsx` | The panel beside the map: search, node details and the state list |
 | `src/components/ZoneCloth.jsx` | The woven zone strips in the header, with load and zone focus |
-| `src/components/ConnectionStatus.jsx` | The header badge: Sample data, Connecting, Live or Reconnecting, and the count of ignored messages |
+| `src/components/ConnectionStatus.jsx` | The header badge: Sample data, Connecting, Live or Reconnecting, with how fresh the data is and the count of ignored messages |
+| `src/components/UpdateAge.jsx` | The "Updated 2 s ago" line, with its own one-second clock |
 | **Live data** | |
 | `src/hooks/useGridSocket.js` | Connects to the backend, collects updates and shows them 4 times a second, and reconnects when the connection drops. Plays the sample stream when there is no backend address. |
-| `src/lib/gridStore.js` | Holds every node by its ID and every zone's load. Replaces only nodes that changed. |
+| `src/lib/gridStore.js` | Holds every node by its ID and every zone's load. Replaces only nodes that changed, and keeps each zone's node list unchanged until one of its nodes changes. |
+| `src/lib/updateAge.js` | The words for how fresh the data is: "Updated 2 s ago" or "No updates for 10 s" |
 | `src/lib/gridMessages.js` | Checks each WebSocket message and ignores anything that breaks the format |
 | `src/data/sampleStream.js` | Fake live updates for sample mode: changes 20 random nodes a little each second |
 | **Data and helpers** | |
