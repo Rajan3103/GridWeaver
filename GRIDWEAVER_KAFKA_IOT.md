@@ -839,6 +839,44 @@ Next day's task: Coordinate with Yashwanth & Koteeswari on Docker Kafka Compose 
 
 ---
 
+## Day 8 — 2026-12-27
+
+Date: 2026-12-27
+
+Day: 8
+
+Phase: Phase 5 / Integration Alignment — Backend Telemetry & Frontend Node Updates
+
+Task: Analyze `origin/main` backend & frontend, align `DeviceEventGenerator` with backend telemetry DTOs, and add `GridNodeUpdateMapper` for frontend `NODE_UPDATES`
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/GridNodeUpdateMapper.java`
+
+Files modified:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/device/DeviceEventGenerator.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/GridWeaverKafkaTest.java`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- Analyzed `origin/main` backend (`SolarTelemetry`, `BatteryTelemetry`, `SmartMeterTelemetry`) and frontend (`gridMessages.js`, `states.js`, `sampleStream.js`).
+- Updated `DeviceEventGenerator` to emit backend-aligned telemetry fields (`currentPowerOutput`, `totalEnergyGenerated`, `storedEnergyKw`, `currentChargingPower`, `currentDischargingPower`, `batteryState`, `currentPowerConsumption`, `voltage`, `current`, `powerFactor`, `frequency`).
+- Added `GridNodeUpdateMapper` to convert `KafkaIoTEvent` payloads into frontend `NODE_UPDATES` objects (`nodeId`, `type`, `zone`, `lat`, `lng`, `powerKw`, `chargePct`, `state`, `timestamp`).
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 17, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Coordinate with Yashwanth & Koteeswari on Docker Kafka Compose setup and backend ingestion wiring.
+
+---
+
 # 13. IMPORTANT PROJECT RULES
 
 - Follow the existing project architecture.
