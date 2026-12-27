@@ -22,6 +22,11 @@ public class SolarNode extends GridNode {
     @Enumerated(EnumType.STRING)
     private OperationalStatus operationalStatus;
 
+    @Enumerated(EnumType.STRING)
+    private OperationalStatus desiredStatus;
+
+    private Double targetPowerLimit;
+
     public enum OperationalStatus {
         ACTIVE,
         INACTIVE,

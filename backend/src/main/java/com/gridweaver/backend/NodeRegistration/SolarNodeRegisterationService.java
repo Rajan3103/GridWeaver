@@ -41,6 +41,8 @@ public class SolarNodeRegisterationService {
         newSolarNode.setTemperature(null);
         newSolarNode.setTotalEnergyGenerated(0.0);
         newSolarNode.setOperationalStatus(OperationalStatus.INACTIVE);
+        newSolarNode.setDesiredStatus(OperationalStatus.INACTIVE);
+        newSolarNode.setTargetPowerLimit(request.getRatedPower());
 
         SolarNode saved = registrationSupport.saveNode(solarNodeRepository, newSolarNode, deviceIdentifier);
         return registrationSupport.buildResponse(saved, DeviceType.SOLAR_NODE, rawToken);

@@ -23,11 +23,12 @@ public class DeviceSession {
     private final Socket socket;
     private final BufferedWriter writer;
     private final ReentrantLock writeLock = new ReentrantLock();
-    private final Instant createdAt;
+    private final Instant createdAt = Instant.now();
     private volatile Instant lastHeartbeatAt;
     private final AtomicBoolean authenticated;
     private final AtomicBoolean closed = new AtomicBoolean(false);
     private final AtomicLong lastSequenceNumber = new AtomicLong(-1L);
+
 
     public DeviceSession(
             UUID sessionId,
@@ -36,15 +37,13 @@ public class DeviceSession {
             DeviceType deviceType,
             Socket socket,
             BufferedWriter writer) {
-        Instant now = Instant.now();
         this.sessionId = sessionId;
         this.deviceId = deviceId;
         this.deviceIdentifier = deviceIdentifier;
         this.deviceType = deviceType;
         this.socket = socket;
         this.writer = writer;
-        this.createdAt = now;
-        this.lastHeartbeatAt = now;
+        this.lastHeartbeatAt = this.createdAt;
         this.authenticated = new AtomicBoolean(true);
     }
 

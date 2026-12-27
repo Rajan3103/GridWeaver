@@ -13,3 +13,8 @@ spring:
 gridweaver:
   socket:
     enabled: false
+  commands:
+    ack-timeout-ms: 150
+    execution-timeout-ms: 150
+    max-retries: 1
+    sweep-interval-ms: 600000

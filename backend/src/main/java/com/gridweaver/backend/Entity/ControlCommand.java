@@ -56,13 +56,19 @@ public class ControlCommand {
 
     private LocalDateTime completedAt;
 
+    private UUID sessionId;
+
     private String failureReason;
 
     public enum CommandType {
         CHARGE,
         DISCHARGE,
         STOP,
-        CURTAIL_GENERATION
+        CURTAIL_GENERATION,
+        RESUME_GENERATION,
+        LIMIT_LOAD,
+        SHED_LOAD,
+        RESTORE_LOAD
     }
 
     public enum CommandStatus {

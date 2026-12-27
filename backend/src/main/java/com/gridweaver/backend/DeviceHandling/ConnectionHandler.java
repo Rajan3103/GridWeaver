@@ -18,11 +18,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.gridweaver.backend.DeviceHandling.DTO.BatteryTelemetry;
+import com.gridweaver.backend.DeviceHandling.DTO.CommandAck;
 import com.gridweaver.backend.DeviceHandling.DTO.DeviceAuthenticationRequest;
 import com.gridweaver.backend.DeviceHandling.DTO.HeartBeat;
 import com.gridweaver.backend.DeviceHandling.DTO.SmartMeterTelemetry;
 import com.gridweaver.backend.DeviceHandling.DTO.SolarTelemetry;
 import com.gridweaver.backend.Entity.BatteryNode;
+import com.gridweaver.backend.Entity.BatteryNode.BatteryState;
 import com.gridweaver.backend.Entity.GridNode;
 import com.gridweaver.backend.Entity.GridNode.ConnectionStatus;
 import com.gridweaver.backend.Entity.SmartMeter;
@@ -38,6 +40,7 @@ import com.gridweaver.backend.Repository.SmartMeterRepository;
 import com.gridweaver.backend.Repository.SolarNodeRepository;
 import com.gridweaver.backend.Service.ConnectionRegistry;
 import com.gridweaver.backend.Service.DeviceCredentialService;
+import com.gridweaver.backend.Service.NodeCommandDispatcher;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -56,6 +59,7 @@ public class ConnectionHandler {
     private final SmartMeterRepository smartMeterRepository;
     private final DeviceCredentialService deviceCredentialService;
     private final ConnectionRegistry connectionRegistry;
+    private final NodeCommandDispatcher nodeCommandDispatcher;
     private final int authTimeoutMs;
     private final int idleTimeoutMs;
     private final int maxFrameChars;
@@ -67,7 +71,8 @@ public class ConnectionHandler {
             SolarNodeRepository solarNodeRepository,
             SmartMeterRepository smartMeterRepository,
             DeviceCredentialService deviceCredentialService,
-            ConnectionRegistry connectionRegistry) {
+            ConnectionRegistry connectionRegistry,
+            NodeCommandDispatcher nodeCommandDispatcher) {
         this(
                 objectMapper,
                 gridNodeRepository,
@@ -76,6 +81,7 @@ public class ConnectionHandler {
                 smartMeterRepository,
                 deviceCredentialService,
                 connectionRegistry,
+                nodeCommandDispatcher,
                 3000,
                 15000,
                 16384);
@@ -90,6 +96,7 @@ public class ConnectionHandler {
             SmartMeterRepository smartMeterRepository,
             DeviceCredentialService deviceCredentialService,
             ConnectionRegistry connectionRegistry,
+            NodeCommandDispatcher nodeCommandDispatcher,
             @Value("${gridweaver.socket.auth-timeout-ms:3000}") int authTimeoutMs,
             @Value("${gridweaver.socket.idle-timeout-ms:15000}") int idleTimeoutMs,
             @Value("${gridweaver.socket.max-frame-chars:16384}") int maxFrameChars) {
@@ -100,6 +107,7 @@ public class ConnectionHandler {
         this.smartMeterRepository = smartMeterRepository;
         this.deviceCredentialService = deviceCredentialService;
         this.connectionRegistry = connectionRegistry;
+        this.nodeCommandDispatcher = nodeCommandDispatcher;
         this.authTimeoutMs = authTimeoutMs;
         this.idleTimeoutMs = idleTimeoutMs;
         this.maxFrameChars = maxFrameChars;
@@ -147,6 +155,10 @@ public class ConnectionHandler {
                     } else if ("HEARTBEAT".equals(messageType)) {
                         requireAuthenticated(session);
                         handleHeartBeat(message, session);
+                    } else if ("COMMAND_ACK".equals(messageType)) {
+                        requireAuthenticated(session);
+                        CommandAck ack = objectMapper.readValue(message, CommandAck.class);
+                        nodeCommandDispatcher.handleCommandAck(ack, session);
                     } else {
                         throw new UndefinedMessageTypeException("Invalid message type: " + messageType);
                     }
@@ -167,6 +179,7 @@ public class ConnectionHandler {
                 boolean wasActive = connectionRegistry.unregisterSession(session);
                 session.close();
                 if (wasActive) {
+                    nodeCommandDispatcher.handleDeviceDisconnect(session.getDeviceId());
                     markNodeOffline(session);
                 }
             }
@@ -244,6 +257,7 @@ public class ConnectionHandler {
         BatteryNode batteryNode = batteryNodeRepository.findById(deviceId)
                 .orElseThrow(() -> new DeviceNotFountException("Device not found: " + deviceId));
 
+        BatteryState previousState = batteryNode.getCurrentState();
         batteryNode.setStoredEnergy(telemetry.getStoredEnergyKw());
         batteryNode.setCurrentChargingPower(telemetry.getCurrentChargingPower());
         batteryNode.setCurrentDischargingPower(telemetry.getCurrentDischargingPower());
@@ -253,7 +267,8 @@ public class ConnectionHandler {
         batteryNode.setTemperature(telemetry.getTemperature());
         batteryNode.setLastSeenAt(Instant.now());
 
-        batteryNodeRepository.save(batteryNode);
+        BatteryNode saved = batteryNodeRepository.save(batteryNode);
+        nodeCommandDispatcher.reconcileBatteryTelemetry(saved, previousState);
     }
 
     public void handleSolarTelemetry(String message, DeviceSession session) {
@@ -270,7 +285,8 @@ public class ConnectionHandler {
         solarNode.setOperationalStatus(telemetry.getOperationalStatus());
         solarNode.setLastSeenAt(Instant.now());
 
-        solarNodeRepository.save(solarNode);
+        SolarNode saved = solarNodeRepository.save(solarNode);
+        nodeCommandDispatcher.reconcileSolarTelemetry(saved);
     }
 
     public void handleSmartMeterTelemetry(String message, DeviceSession session) {
@@ -289,7 +305,8 @@ public class ConnectionHandler {
         smartMeter.setFrequency(telemetry.getFrequency());
         smartMeter.setLastSeenAt(Instant.now());
 
-        smartMeterRepository.save(smartMeter);
+        SmartMeter saved = smartMeterRepository.save(smartMeter);
+        nodeCommandDispatcher.reconcileSmartMeterTelemetry(saved);
     }
 
     void handleHeartBeat(String rawMessage, DeviceSession session) throws IOException {

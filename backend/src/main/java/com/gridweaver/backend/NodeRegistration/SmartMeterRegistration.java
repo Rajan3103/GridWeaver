@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.gridweaver.backend.Entity.GridNode.NodeType;
 import com.gridweaver.backend.Entity.SmartMeter;
+import com.gridweaver.backend.Entity.SmartMeter.LoadControlState;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse.DeviceType;
 import com.gridweaver.backend.NodeRegistration.DTO.Request.SmartMeterRegistrationRequest;
@@ -43,6 +44,8 @@ public class SmartMeterRegistration {
         newSmartMeter.setCurrent(request.getCurrent());
         newSmartMeter.setPowerFactor(request.getPowerFactor());
         newSmartMeter.setFrequency(request.getFrequency());
+        newSmartMeter.setLoadLimitKw(request.getMaxLoad());
+        newSmartMeter.setLoadControlState(LoadControlState.NORMAL);
 
         SmartMeter saved = registrationSupport.saveNode(smartMeterRepository, newSmartMeter, deviceIdentifier);
         return registrationSupport.buildResponse(saved, DeviceType.SMART_METER, rawToken);

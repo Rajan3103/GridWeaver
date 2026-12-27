@@ -32,9 +32,12 @@ import com.gridweaver.backend.NodeRegistration.DTO.Request.BatteryNodeRegistrati
 import com.gridweaver.backend.NodeRegistration.DTO.Request.SolarNodeRegistrationRequest;
 import com.gridweaver.backend.NodeRegistration.SolarNodeRegisterationService;
 import com.gridweaver.backend.Repository.BatteryNodeRepository;
+import com.gridweaver.backend.Repository.ControlCommandRepository;
 import com.gridweaver.backend.Repository.GridNodeRepository;
 import com.gridweaver.backend.Repository.SolarNodeRepository;
+import com.gridweaver.backend.Repository.StateTransitionLogRepository;
 import com.gridweaver.backend.Service.ConnectionRegistry;
+import com.gridweaver.backend.Service.NodeCommandDispatcher;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -66,9 +69,21 @@ class SocketAuthAndSessionIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private ControlCommandRepository controlCommandRepository;
+
+    @Autowired
+    private StateTransitionLogRepository stateTransitionLogRepository;
+
+    @Autowired
+    private NodeCommandDispatcher nodeCommandDispatcher;
+
     @BeforeEach
     void cleanup() {
+        nodeCommandDispatcher.clearRuntimeTracking();
         connectionRegistry.closeAll();
+        stateTransitionLogRepository.deleteAll();
+        controlCommandRepository.deleteAll();
         gridNodeRepository.deleteAll();
     }
 

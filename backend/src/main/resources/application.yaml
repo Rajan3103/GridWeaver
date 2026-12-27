@@ -26,3 +26,8 @@ gridweaver:
     auth-timeout-ms: ${GRIDWEAVER_SOCKET_AUTH_TIMEOUT_MS:3000}
     idle-timeout-ms: ${GRIDWEAVER_SOCKET_IDLE_TIMEOUT_MS:15000}
     max-frame-chars: ${GRIDWEAVER_SOCKET_MAX_FRAME_CHARS:16384}
+  commands:
+    ack-timeout-ms: ${GRIDWEAVER_COMMANDS_ACK_TIMEOUT_MS:5000}
+    execution-timeout-ms: ${GRIDWEAVER_COMMANDS_EXECUTION_TIMEOUT_MS:10000}
+    max-retries: ${GRIDWEAVER_COMMANDS_MAX_RETRIES:2}
+    sweep-interval-ms: ${GRIDWEAVER_COMMANDS_SWEEP_INTERVAL_MS:1000}

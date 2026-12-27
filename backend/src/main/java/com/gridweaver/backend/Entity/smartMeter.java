@@ -34,9 +34,20 @@ public class SmartMeter extends GridNode {
     // monitors grid frequency
     private Double frequency;
 
+    private Double loadLimitKw;
+
+    @Enumerated(EnumType.STRING)
+    private LoadControlState loadControlState;
+
     public enum ConsumerType {
         RESIDENTIAL,
         COMMERCIAL,
         INDUSTRIAL
+    }
+
+    public enum LoadControlState {
+        NORMAL,
+        LIMITED,
+        SHED
     }
 }

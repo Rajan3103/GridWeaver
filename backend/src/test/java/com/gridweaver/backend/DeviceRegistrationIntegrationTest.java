@@ -27,10 +27,13 @@ import com.gridweaver.backend.Entity.SolarNode;
 import com.gridweaver.backend.Entity.SolarNode.OperationalStatus;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse;
 import com.gridweaver.backend.Repository.BatteryNodeRepository;
+import com.gridweaver.backend.Repository.ControlCommandRepository;
 import com.gridweaver.backend.Repository.GridNodeRepository;
 import com.gridweaver.backend.Repository.SmartMeterRepository;
 import com.gridweaver.backend.Repository.SolarNodeRepository;
+import com.gridweaver.backend.Repository.StateTransitionLogRepository;
 import com.gridweaver.backend.Service.DeviceCredentialService;
+import com.gridweaver.backend.Service.NodeCommandDispatcher;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -58,6 +61,15 @@ class DeviceRegistrationIntegrationTest {
     @Autowired
     private DeviceCredentialService deviceCredentialService;
 
+    @Autowired
+    private ControlCommandRepository controlCommandRepository;
+
+    @Autowired
+    private StateTransitionLogRepository stateTransitionLogRepository;
+
+    @Autowired
+    private NodeCommandDispatcher nodeCommandDispatcher;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -65,6 +77,9 @@ class DeviceRegistrationIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
                 .build();
+        nodeCommandDispatcher.clearRuntimeTracking();
+        stateTransitionLogRepository.deleteAll();
+        controlCommandRepository.deleteAll();
         gridNodeRepository.deleteAll();
     }
 
