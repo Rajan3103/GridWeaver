@@ -1,0 +1,3 @@
+"Timestamp","ThreadType","TaskCount","ExecutionTimeSeconds","CPUTimeSeconds","HeapBeforeMB","HeapAfterMB","PeakActiveTasks","ThroughputTasksPerSecond","PeakProcessMemoryMB","MeasurementDurationSeconds"
+"2026-12-28 11:12:55","platform","500","0.3058274","0.90625","2","26","500","1634.9091023237288","70.53","1.2"
+"2026-12-28 11:13:04","virtual","500","0.2418343","0.28125","2","10","500","2067.5313634170175","45.91","0.86"
