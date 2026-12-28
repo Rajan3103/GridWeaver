@@ -1,0 +1,8 @@
+
+# Java compiled files
+*.class
+
+# Java build folders
+target/
+build/
+
