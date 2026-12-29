@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -29,11 +30,23 @@ import com.gridweaver.backend.Entity.SmartMeter;
 import com.gridweaver.backend.Entity.SolarNode;
 import com.gridweaver.backend.Exceptions.UnAuthenticatedDeviceException;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse.DeviceType;
+import com.gridweaver.backend.enums.BatteryEvent;
+import com.gridweaver.backend.enums.TransitionOutcome;
 
 import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class NodeCommandDispatcher {
+
+    public record ActiveCommandSnapshot(
+            UUID commandId,
+            UUID deviceId,
+            DeviceType deviceType,
+            CommandType commandType,
+            BigDecimal targetPower,
+            String expectedState,
+            CommandStatus status) {
+    }
 
     private static final double POWER_TOLERANCE_KW = 0.001;
 
@@ -86,12 +99,14 @@ public class NodeCommandDispatcher {
             throw new IllegalStateException("Device already has an active command in flight: " + deviceId);
         }
 
+        Instant initialExpiresAt = Instant.now().plusMillis(ackTimeoutMs + executionTimeoutMs);
         ControlCommand command = persistenceService.createPendingCommand(
                 node,
                 commandType,
                 targetPower,
                 reason,
-                session.getSessionId());
+                session.getSessionId(),
+                initialExpiresAt);
         UUID commandId = command.getId();
 
         UUID existing = activeCommandByDeviceId.putIfAbsent(deviceId, commandId);
@@ -106,7 +121,8 @@ public class NodeCommandDispatcher {
                 deviceType,
                 commandType,
                 targetPower,
-                expectedState);
+                expectedState,
+                initialExpiresAt);
         pendingByCommandId.put(commandId, pending);
 
         boolean sent = sendOverSession(session, pending);
@@ -119,6 +135,7 @@ public class NodeCommandDispatcher {
         }
 
         Instant now = Instant.now();
+        Instant expiresAt = now.plusMillis(ackTimeoutMs + executionTimeoutMs);
         boolean transitionedToSent = false;
         pending.lock.lock();
         try {
@@ -126,6 +143,7 @@ public class NodeCommandDispatcher {
                 pending.status = CommandStatus.SENT;
                 pending.sentAt = now;
                 pending.ackDeadline = now.plusMillis(ackTimeoutMs);
+                pending.expiresAt = expiresAt;
                 transitionedToSent = true;
             }
         } finally {
@@ -133,10 +151,54 @@ public class NodeCommandDispatcher {
         }
 
         if (transitionedToSent) {
-            persistenceService.markSent(commandId, now);
+            persistenceService.markSent(commandId, now, expiresAt);
         }
 
         return persistenceService.getCommand(commandId);
+    }
+
+    public boolean hasActiveCommand(UUID deviceId) {
+        return activeCommandByDeviceId.containsKey(deviceId);
+    }
+
+    public Optional<ActiveCommandSnapshot> getActiveCommand(UUID deviceId) {
+        UUID commandId = activeCommandByDeviceId.get(deviceId);
+        if (commandId == null) {
+            return Optional.empty();
+        }
+        PendingCommand pending = pendingByCommandId.get(commandId);
+        if (pending == null) {
+            return Optional.empty();
+        }
+        pending.lock.lock();
+        try {
+            if (pending.completed) {
+                return Optional.empty();
+            }
+            return Optional.of(new ActiveCommandSnapshot(
+                    pending.commandId,
+                    pending.deviceId,
+                    pending.deviceType,
+                    pending.commandType,
+                    pending.targetPower,
+                    pending.expectedState,
+                    pending.status));
+        } finally {
+            pending.lock.unlock();
+        }
+    }
+
+    public boolean cancelActiveCommand(UUID deviceId, String reason) {
+        UUID commandId = activeCommandByDeviceId.get(deviceId);
+        if (commandId == null) {
+            return false;
+        }
+        PendingCommand pending = pendingByCommandId.get(commandId);
+        if (pending != null && completePendingIfActive(pending)) {
+            persistenceService.markCancelled(pending.commandId, reason);
+            return true;
+        }
+        return false;
     }
 
     public void handleCommandAck(CommandAck ack, DeviceSession session) {
@@ -152,8 +214,17 @@ public class NodeCommandDispatcher {
             return;
         }
 
+        String normalizedStatus = ack.getStatus() != null
+                ? ack.getStatus().trim().toUpperCase()
+                : "";
+        boolean explicitExecuted = "EXECUTED".equals(normalizedStatus) && !Boolean.FALSE.equals(ack.getAccepted());
+        boolean explicitCancelled = "CANCELLED".equals(normalizedStatus);
+
         Instant now = Instant.now();
+        Instant executionDeadline = now.plusMillis(executionTimeoutMs);
         boolean markFailed = false;
+        boolean markCancelled = false;
+        boolean markExecuted = false;
         boolean markAcknowledged = false;
         String failureReason = null;
 
@@ -165,30 +236,51 @@ public class NodeCommandDispatcher {
             if (pending.completed) {
                 return;
             }
-            if (!ack.isAccepted()) {
+            if (explicitCancelled) {
+                pending.completed = true;
+                markCancelled = true;
+                failureReason = defaultReason(ack.getReason(), "Command cancelled by device");
+            } else if (!ack.isAccepted()) {
                 pending.completed = true;
                 markFailed = true;
-                failureReason = (ack.getReason() == null || ack.getReason().isBlank())
-                        ? "Command rejected by device"
-                        : ack.getReason();
+                failureReason = defaultReason(ack.getReason(), "Command rejected by device");
+            } else if (explicitExecuted) {
+                pending.completed = true;
+                pending.status = CommandStatus.EXECUTED;
+                markExecuted = true;
             } else if (pending.status == CommandStatus.PENDING || pending.status == CommandStatus.SENT) {
                 pending.status = CommandStatus.ACKNOWLEDGED;
-                pending.executionDeadline = now.plusMillis(executionTimeoutMs);
+                pending.executionDeadline = executionDeadline;
+                pending.expiresAt = executionDeadline;
                 markAcknowledged = true;
             }
         } finally {
             pending.lock.unlock();
         }
 
-        if (markFailed) {
+        if (markCancelled) {
+            removePending(pending);
+            persistenceService.markCancelled(pending.commandId, failureReason);
+        } else if (markFailed) {
             removePending(pending);
             persistenceService.markFailed(pending.commandId, failureReason);
+        } else if (markExecuted) {
+            removePending(pending);
+            persistenceService.markAcknowledged(pending.commandId, now, executionDeadline);
+            persistenceService.markExecuted(pending.commandId, LocalDateTime.now());
         } else if (markAcknowledged) {
-            persistenceService.markAcknowledged(pending.commandId, now);
+            persistenceService.markAcknowledged(pending.commandId, now, executionDeadline);
         }
     }
 
     public void reconcileBatteryTelemetry(BatteryNode batteryNode, BatteryState previousState) {
+        reconcileBatteryTelemetry(batteryNode, previousState, null);
+    }
+
+    public void reconcileBatteryTelemetry(
+            BatteryNode batteryNode,
+            BatteryState previousState,
+            BatteryEvent triggerEvent) {
         UUID commandId = activeCommandByDeviceId.get(batteryNode.getId());
         UUID executedCommandId = null;
 
@@ -206,6 +298,11 @@ public class NodeCommandDispatcher {
 
         BatteryState current = batteryNode.getCurrentState();
         if (current != null && previousState != current) {
+            TransitionOutcome outcome = current == BatteryState.FAULT
+                    ? TransitionOutcome.FAULT
+                    : (previousState == BatteryState.FAULT && current == BatteryState.IDLE
+                            ? TransitionOutcome.RECOVERY
+                            : TransitionOutcome.CONFIRMED);
             String reason = executedCommandId != null
                     ? "Command execution confirmed by telemetry"
                     : "Telemetry state change";
@@ -213,6 +310,8 @@ public class NodeCommandDispatcher {
                     batteryNode.getId(),
                     previousState,
                     current,
+                    triggerEvent,
+                    outcome,
                     reason,
                     executedCommandId,
                     Instant.now());
@@ -309,6 +408,7 @@ public class NodeCommandDispatcher {
                         newRetryCount = pending.retryCount;
                         pending.sentAt = now;
                         pending.ackDeadline = now.plusMillis(ackTimeoutMs);
+                        pending.expiresAt = now.plusMillis(ackTimeoutMs + executionTimeoutMs);
                         shouldRetry = true;
                     } else {
                         pending.completed = true;
@@ -329,7 +429,11 @@ public class NodeCommandDispatcher {
                         .filter(DeviceSession::isAuthenticated)
                         .orElse(null);
                 if (session != null && sendOverSession(session, pending)) {
-                    persistenceService.updateRetryCount(pending.commandId, newRetryCount, now);
+                    persistenceService.updateRetryCount(
+                            pending.commandId,
+                            newRetryCount,
+                            now,
+                            now.plusMillis(ackTimeoutMs + executionTimeoutMs));
                 } else if (completePendingIfActive(pending)) {
                     persistenceService.markTimedOut(
                             pending.commandId,
@@ -385,6 +489,7 @@ public class NodeCommandDispatcher {
             frame.put("commandType", pending.commandType.name());
             if (pending.targetPower != null) {
                 frame.put("targetPower", pending.targetPower);
+                frame.put("payload", Map.of("targetPower", pending.targetPower));
             }
             if (pending.expectedState != null) {
                 frame.put("requestedState", pending.expectedState);
@@ -395,6 +500,10 @@ public class NodeCommandDispatcher {
         } catch (IOException | RuntimeException ex) {
             return false;
         }
+    }
+
+    private static String defaultReason(String reason, String fallback) {
+        return (reason == null || reason.isBlank()) ? fallback : reason;
     }
 
     private static final class PendingCommand {
@@ -411,6 +520,7 @@ public class NodeCommandDispatcher {
         private Instant sentAt;
         private Instant ackDeadline;
         private Instant executionDeadline;
+        private Instant expiresAt;
         private boolean completed = false;
 
         private PendingCommand(
@@ -419,13 +529,15 @@ public class NodeCommandDispatcher {
                 DeviceType deviceType,
                 CommandType commandType,
                 BigDecimal targetPower,
-                String expectedState) {
+                String expectedState,
+                Instant expiresAt) {
             this.commandId = commandId;
             this.deviceId = deviceId;
             this.deviceType = deviceType;
             this.commandType = commandType;
             this.targetPower = targetPower;
             this.expectedState = expectedState;
+            this.expiresAt = expiresAt;
         }
     }
 }

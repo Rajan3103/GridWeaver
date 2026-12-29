@@ -38,6 +38,22 @@ public class BatteryCommandService {
         return sendCommand(deviceId, CommandType.STOP, 0.0, reason);
     }
 
+    public ControlCommandResponse sendStopAllowingFault(UUID deviceId, String reason) {
+        BatteryNode battery = batteryNodeRepository.findById(deviceId)
+                .orElseThrow(() -> new DeviceNotFountException("Battery node not found: " + deviceId));
+        if (!battery.isEnabled()) {
+            throw new IllegalStateException("Battery node is disabled: " + deviceId);
+        }
+        battery.setDesiredState(BatteryState.IDLE);
+        return commandDispatcher.dispatch(
+                battery,
+                DeviceType.BATTERY_NODE,
+                CommandType.STOP,
+                BigDecimal.ZERO,
+                BatteryState.IDLE.name(),
+                reason);
+    }
+
     public ControlCommandResponse sendCommand(
             UUID deviceId,
             CommandType commandType,

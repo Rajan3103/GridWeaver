@@ -18,3 +18,7 @@ gridweaver:
     execution-timeout-ms: 150
     max-retries: 1
     sweep-interval-ms: 600000
+  balancing:
+    scheduler-enabled: false
+    evaluation-interval-ms: 600000
+    reconciliation-timeout-ms: 200

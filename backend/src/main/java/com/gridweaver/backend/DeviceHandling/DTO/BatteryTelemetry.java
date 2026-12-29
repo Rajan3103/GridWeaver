@@ -1,5 +1,6 @@
 package com.gridweaver.backend.DeviceHandling.DTO;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import com.gridweaver.backend.Entity.BatteryNode.BatteryState;
@@ -24,4 +25,14 @@ public class BatteryTelemetry {
     private BatteryState currentState;
 
     private Double temperature;
+
+    private Boolean fault;
+
+    private String faultReason;
+
+    private Long sequenceNumber;
+
+    private UUID sessionId;
+
+    private Instant deviceTimestamp;
 }

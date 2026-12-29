@@ -31,3 +31,20 @@ gridweaver:
     execution-timeout-ms: ${GRIDWEAVER_COMMANDS_EXECUTION_TIMEOUT_MS:10000}
     max-retries: ${GRIDWEAVER_COMMANDS_MAX_RETRIES:2}
     sweep-interval-ms: ${GRIDWEAVER_COMMANDS_SWEEP_INTERVAL_MS:1000}
+  balancing:
+    charging-activation-threshold-kw: ${GRIDWEAVER_BALANCING_CHARGE_THRESHOLD_KW:5.0}
+    discharging-activation-threshold-kw: ${GRIDWEAVER_BALANCING_DISCHARGE_THRESHOLD_KW:5.0}
+    stop-threshold-kw: ${GRIDWEAVER_BALANCING_STOP_THRESHOLD_KW:2.0}
+    min-battery-soc-pct: ${GRIDWEAVER_BALANCING_MIN_SOC_PCT:20.0}
+    max-battery-soc-pct: ${GRIDWEAVER_BALANCING_MAX_SOC_PCT:95.0}
+    evaluation-interval-ms: ${GRIDWEAVER_BALANCING_EVALUATION_INTERVAL_MS:500}
+    control-interval-ms: ${GRIDWEAVER_BALANCING_CONTROL_INTERVAL_MS:500}
+    telemetry-max-age-ms: ${GRIDWEAVER_BALANCING_TELEMETRY_MAX_AGE_MS:30000}
+    max-battery-temperature-c: ${GRIDWEAVER_BALANCING_MAX_BATTERY_TEMP_C:60.0}
+    significant-delta-kw: ${GRIDWEAVER_BALANCING_SIGNIFICANT_DELTA_KW:2.0}
+    reconciliation-timeout-ms: ${GRIDWEAVER_BALANCING_RECONCILIATION_TIMEOUT_MS:15000}
+    power-adjustment-tolerance-kw: ${GRIDWEAVER_BALANCING_POWER_ADJ_TOLERANCE_KW:0.5}
+    peak-load-threshold-pct: ${GRIDWEAVER_BALANCING_PEAK_LOAD_PCT:80.0}
+    rated-grid-capacity-kw: ${GRIDWEAVER_BALANCING_RATED_CAPACITY_KW:0.0}
+    lock-stripes: ${GRIDWEAVER_BALANCING_LOCK_STRIPES:1024}
+    scheduler-enabled: ${GRIDWEAVER_BALANCING_SCHEDULER_ENABLED:true}

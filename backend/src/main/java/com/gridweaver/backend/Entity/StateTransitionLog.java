@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.gridweaver.backend.Entity.BatteryNode.BatteryState;
+import com.gridweaver.backend.enums.BatteryEvent;
+import com.gridweaver.backend.enums.TransitionOutcome;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,6 +39,12 @@ public class StateTransitionLog {
 
     @Enumerated(EnumType.STRING)
     private BatteryState newState;
+
+    @Enumerated(EnumType.STRING)
+    private BatteryEvent triggerEvent;
+
+    @Enumerated(EnumType.STRING)
+    private TransitionOutcome outcome;
 
     private String reason;
 

@@ -23,24 +23,21 @@ import com.gridweaver.backend.DeviceHandling.DTO.DeviceAuthenticationRequest;
 import com.gridweaver.backend.DeviceHandling.DTO.HeartBeat;
 import com.gridweaver.backend.DeviceHandling.DTO.SmartMeterTelemetry;
 import com.gridweaver.backend.DeviceHandling.DTO.SolarTelemetry;
-import com.gridweaver.backend.Entity.BatteryNode;
-import com.gridweaver.backend.Entity.BatteryNode.BatteryState;
 import com.gridweaver.backend.Entity.GridNode;
 import com.gridweaver.backend.Entity.GridNode.ConnectionStatus;
-import com.gridweaver.backend.Entity.SmartMeter;
-import com.gridweaver.backend.Entity.SolarNode;
 import com.gridweaver.backend.Exceptions.DeviceNotFountException;
 import com.gridweaver.backend.Exceptions.UnAuthenticatedDeviceException;
 import com.gridweaver.backend.Exceptions.UndefinedMessageTypeException;
 import com.gridweaver.backend.Exceptions.UnknownDeviceException;
 import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse.DeviceType;
-import com.gridweaver.backend.Repository.BatteryNodeRepository;
 import com.gridweaver.backend.Repository.GridNodeRepository;
-import com.gridweaver.backend.Repository.SmartMeterRepository;
-import com.gridweaver.backend.Repository.SolarNodeRepository;
+import com.gridweaver.backend.Service.BatteryTelemetryService;
 import com.gridweaver.backend.Service.ConnectionRegistry;
 import com.gridweaver.backend.Service.DeviceCredentialService;
+import com.gridweaver.backend.Service.GridZoneAggregationService;
 import com.gridweaver.backend.Service.NodeCommandDispatcher;
+import com.gridweaver.backend.Service.SmartMeterTelemetryService;
+import com.gridweaver.backend.Service.SolarTelemetryService;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -54,12 +51,13 @@ public class ConnectionHandler {
 
     private final ObjectMapper objectMapper;
     private final GridNodeRepository gridNodeRepository;
-    private final BatteryNodeRepository batteryNodeRepository;
-    private final SolarNodeRepository solarNodeRepository;
-    private final SmartMeterRepository smartMeterRepository;
+    private final BatteryTelemetryService batteryTelemetryService;
+    private final SolarTelemetryService solarTelemetryService;
+    private final SmartMeterTelemetryService smartMeterTelemetryService;
     private final DeviceCredentialService deviceCredentialService;
     private final ConnectionRegistry connectionRegistry;
     private final NodeCommandDispatcher nodeCommandDispatcher;
+    private final GridZoneAggregationService gridZoneAggregationService;
     private final int authTimeoutMs;
     private final int idleTimeoutMs;
     private final int maxFrameChars;
@@ -67,21 +65,23 @@ public class ConnectionHandler {
     public ConnectionHandler(
             ObjectMapper objectMapper,
             GridNodeRepository gridNodeRepository,
-            BatteryNodeRepository batteryNodeRepository,
-            SolarNodeRepository solarNodeRepository,
-            SmartMeterRepository smartMeterRepository,
+            BatteryTelemetryService batteryTelemetryService,
+            SolarTelemetryService solarTelemetryService,
+            SmartMeterTelemetryService smartMeterTelemetryService,
             DeviceCredentialService deviceCredentialService,
             ConnectionRegistry connectionRegistry,
-            NodeCommandDispatcher nodeCommandDispatcher) {
+            NodeCommandDispatcher nodeCommandDispatcher,
+            GridZoneAggregationService gridZoneAggregationService) {
         this(
                 objectMapper,
                 gridNodeRepository,
-                batteryNodeRepository,
-                solarNodeRepository,
-                smartMeterRepository,
+                batteryTelemetryService,
+                solarTelemetryService,
+                smartMeterTelemetryService,
                 deviceCredentialService,
                 connectionRegistry,
                 nodeCommandDispatcher,
+                gridZoneAggregationService,
                 3000,
                 15000,
                 16384);
@@ -91,23 +91,25 @@ public class ConnectionHandler {
     public ConnectionHandler(
             ObjectMapper objectMapper,
             GridNodeRepository gridNodeRepository,
-            BatteryNodeRepository batteryNodeRepository,
-            SolarNodeRepository solarNodeRepository,
-            SmartMeterRepository smartMeterRepository,
+            BatteryTelemetryService batteryTelemetryService,
+            SolarTelemetryService solarTelemetryService,
+            SmartMeterTelemetryService smartMeterTelemetryService,
             DeviceCredentialService deviceCredentialService,
             ConnectionRegistry connectionRegistry,
             NodeCommandDispatcher nodeCommandDispatcher,
+            GridZoneAggregationService gridZoneAggregationService,
             @Value("${gridweaver.socket.auth-timeout-ms:3000}") int authTimeoutMs,
             @Value("${gridweaver.socket.idle-timeout-ms:15000}") int idleTimeoutMs,
             @Value("${gridweaver.socket.max-frame-chars:16384}") int maxFrameChars) {
         this.objectMapper = objectMapper;
         this.gridNodeRepository = gridNodeRepository;
-        this.batteryNodeRepository = batteryNodeRepository;
-        this.solarNodeRepository = solarNodeRepository;
-        this.smartMeterRepository = smartMeterRepository;
+        this.batteryTelemetryService = batteryTelemetryService;
+        this.solarTelemetryService = solarTelemetryService;
+        this.smartMeterTelemetryService = smartMeterTelemetryService;
         this.deviceCredentialService = deviceCredentialService;
         this.connectionRegistry = connectionRegistry;
         this.nodeCommandDispatcher = nodeCommandDispatcher;
+        this.gridZoneAggregationService = gridZoneAggregationService;
         this.authTimeoutMs = authTimeoutMs;
         this.idleTimeoutMs = idleTimeoutMs;
         this.maxFrameChars = maxFrameChars;
@@ -180,6 +182,7 @@ public class ConnectionHandler {
                 session.close();
                 if (wasActive) {
                     nodeCommandDispatcher.handleDeviceDisconnect(session.getDeviceId());
+                    gridZoneAggregationService.markDeviceDisconnected(session.getDeviceId());
                     markNodeOffline(session);
                 }
             }
@@ -253,60 +256,21 @@ public class ConnectionHandler {
         requireAuthenticated(session);
         BatteryTelemetry telemetry = objectMapper.readValue(message, BatteryTelemetry.class);
         UUID deviceId = resolveAndVerifyDeviceId(telemetry.getDeviceId(), session);
-
-        BatteryNode batteryNode = batteryNodeRepository.findById(deviceId)
-                .orElseThrow(() -> new DeviceNotFountException("Device not found: " + deviceId));
-
-        BatteryState previousState = batteryNode.getCurrentState();
-        batteryNode.setStoredEnergy(telemetry.getStoredEnergyKw());
-        batteryNode.setCurrentChargingPower(telemetry.getCurrentChargingPower());
-        batteryNode.setCurrentDischargingPower(telemetry.getCurrentDischargingPower());
-        batteryNode.setTotalEnergyCharged(telemetry.getTotalEnergyCharged());
-        batteryNode.setTotalEnergyDischarged(telemetry.getTotalEnergyDischarged());
-        batteryNode.setCurrentState(telemetry.getCurrentState());
-        batteryNode.setTemperature(telemetry.getTemperature());
-        batteryNode.setLastSeenAt(Instant.now());
-
-        BatteryNode saved = batteryNodeRepository.save(batteryNode);
-        nodeCommandDispatcher.reconcileBatteryTelemetry(saved, previousState);
+        batteryTelemetryService.processTelemetry(deviceId, telemetry, session.getSessionId());
     }
 
     public void handleSolarTelemetry(String message, DeviceSession session) {
         requireAuthenticated(session);
         SolarTelemetry telemetry = objectMapper.readValue(message, SolarTelemetry.class);
         UUID deviceId = resolveAndVerifyDeviceId(telemetry.getDeviceId(), session);
-
-        SolarNode solarNode = solarNodeRepository.findById(deviceId)
-                .orElseThrow(() -> new DeviceNotFountException("Device not found: " + deviceId));
-
-        solarNode.setCurrentPowerOutput(telemetry.getCurrentPowerOutput());
-        solarNode.setTotalEnergyGenerated(telemetry.getTotalEnergyGenerated());
-        solarNode.setTemperature(telemetry.getTemperature());
-        solarNode.setOperationalStatus(telemetry.getOperationalStatus());
-        solarNode.setLastSeenAt(Instant.now());
-
-        SolarNode saved = solarNodeRepository.save(solarNode);
-        nodeCommandDispatcher.reconcileSolarTelemetry(saved);
+        solarTelemetryService.processTelemetry(deviceId, telemetry, session.getSessionId());
     }
 
     public void handleSmartMeterTelemetry(String message, DeviceSession session) {
         requireAuthenticated(session);
         SmartMeterTelemetry telemetry = objectMapper.readValue(message, SmartMeterTelemetry.class);
         UUID deviceId = resolveAndVerifyDeviceId(telemetry.getDeviceId(), session);
-
-        SmartMeter smartMeter = smartMeterRepository.findById(deviceId)
-                .orElseThrow(() -> new DeviceNotFountException("Device not found: " + deviceId));
-
-        smartMeter.setCurrentPowerConsumption(telemetry.getCurrentPowerConsumption());
-        smartMeter.setTotalEnergyConsumed(telemetry.getTotalEnergyConsumed());
-        smartMeter.setVoltage(telemetry.getVoltage());
-        smartMeter.setCurrent(telemetry.getCurrent());
-        smartMeter.setPowerFactor(telemetry.getPowerFactor());
-        smartMeter.setFrequency(telemetry.getFrequency());
-        smartMeter.setLastSeenAt(Instant.now());
-
-        SmartMeter saved = smartMeterRepository.save(smartMeter);
-        nodeCommandDispatcher.reconcileSmartMeterTelemetry(saved);
+        smartMeterTelemetryService.processTelemetry(deviceId, telemetry, session.getSessionId());
     }
 
     void handleHeartBeat(String rawMessage, DeviceSession session) throws IOException {

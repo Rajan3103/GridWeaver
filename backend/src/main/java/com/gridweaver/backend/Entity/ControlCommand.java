@@ -56,6 +56,8 @@ public class ControlCommand {
 
     private LocalDateTime completedAt;
 
+    private Instant expiresAt;
+
     private UUID sessionId;
 
     private String failureReason;
@@ -77,6 +79,7 @@ public class ControlCommand {
         ACKNOWLEDGED,
         EXECUTED,
         FAILED,
-        TIMED_OUT
+        TIMED_OUT,
+        CANCELLED
     }
 }

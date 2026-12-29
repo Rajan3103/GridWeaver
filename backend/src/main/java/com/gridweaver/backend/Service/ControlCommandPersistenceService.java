@@ -22,6 +22,8 @@ import com.gridweaver.backend.Repository.BatteryNodeRepository;
 import com.gridweaver.backend.Repository.ControlCommandRepository;
 import com.gridweaver.backend.Repository.GridNodeRepository;
 import com.gridweaver.backend.Repository.StateTransitionLogRepository;
+import com.gridweaver.backend.enums.BatteryEvent;
+import com.gridweaver.backend.enums.TransitionOutcome;
 
 @Service
 public class ControlCommandPersistenceService {
@@ -49,6 +51,17 @@ public class ControlCommandPersistenceService {
             BigDecimal targetPower,
             String reason,
             UUID sessionId) {
+        return createPendingCommand(node, commandType, targetPower, reason, sessionId, null);
+    }
+
+    @Transactional
+    public ControlCommand createPendingCommand(
+            GridNode node,
+            CommandType commandType,
+            BigDecimal targetPower,
+            String reason,
+            UUID sessionId,
+            Instant expiresAt) {
         gridNodeRepository.save(node);
 
         ControlCommand command = new ControlCommand();
@@ -59,16 +72,25 @@ public class ControlCommandPersistenceService {
         command.setReason(reason);
         command.setRetryCount(0);
         command.setSessionId(sessionId);
+        command.setExpiresAt(expiresAt);
 
         return controlCommandRepository.save(command);
     }
 
     @Transactional
     public void markSent(UUID commandId, Instant sentAt) {
+        markSent(commandId, sentAt, null);
+    }
+
+    @Transactional
+    public void markSent(UUID commandId, Instant sentAt, Instant expiresAt) {
         controlCommandRepository.findById(commandId).ifPresent(command -> {
             if (command.getCommandStatus() == CommandStatus.PENDING) {
                 command.setCommandStatus(CommandStatus.SENT);
                 command.setSentAt(sentAt);
+                if (expiresAt != null) {
+                    command.setExpiresAt(expiresAt);
+                }
                 controlCommandRepository.save(command);
             }
         });
@@ -76,12 +98,20 @@ public class ControlCommandPersistenceService {
 
     @Transactional
     public void updateRetryCount(UUID commandId, int retryCount, Instant sentAt) {
+        updateRetryCount(commandId, retryCount, sentAt, null);
+    }
+
+    @Transactional
+    public void updateRetryCount(UUID commandId, int retryCount, Instant sentAt, Instant expiresAt) {
         controlCommandRepository.findById(commandId).ifPresent(command -> {
             if (command.getCommandStatus() == CommandStatus.SENT
                     || command.getCommandStatus() == CommandStatus.PENDING) {
                 command.setCommandStatus(CommandStatus.SENT);
                 command.setRetryCount(retryCount);
                 command.setSentAt(sentAt);
+                if (expiresAt != null) {
+                    command.setExpiresAt(expiresAt);
+                }
                 controlCommandRepository.save(command);
             }
         });
@@ -89,11 +119,19 @@ public class ControlCommandPersistenceService {
 
     @Transactional
     public void markAcknowledged(UUID commandId, Instant acknowledgedAt) {
+        markAcknowledged(commandId, acknowledgedAt, null);
+    }
+
+    @Transactional
+    public void markAcknowledged(UUID commandId, Instant acknowledgedAt, Instant expiresAt) {
         controlCommandRepository.findById(commandId).ifPresent(command -> {
             if (command.getCommandStatus() == CommandStatus.PENDING
                     || command.getCommandStatus() == CommandStatus.SENT) {
                 command.setCommandStatus(CommandStatus.ACKNOWLEDGED);
                 command.setAcknowledgedAt(acknowledgedAt);
+                if (expiresAt != null) {
+                    command.setExpiresAt(expiresAt);
+                }
                 controlCommandRepository.save(command);
             }
         });
@@ -115,9 +153,23 @@ public class ControlCommandPersistenceService {
 
     @Transactional
     public void markFailed(UUID commandId, String failureReason) {
+        markTerminal(commandId, CommandStatus.FAILED, failureReason);
+    }
+
+    @Transactional
+    public void markTimedOut(UUID commandId, String failureReason) {
+        markTerminal(commandId, CommandStatus.TIMED_OUT, failureReason);
+    }
+
+    @Transactional
+    public void markCancelled(UUID commandId, String failureReason) {
+        markTerminal(commandId, CommandStatus.CANCELLED, failureReason);
+    }
+
+    private void markTerminal(UUID commandId, CommandStatus terminalStatus, String failureReason) {
         controlCommandRepository.findById(commandId).ifPresent(command -> {
             if (!isTerminal(command.getCommandStatus())) {
-                command.setCommandStatus(CommandStatus.FAILED);
+                command.setCommandStatus(terminalStatus);
                 command.setFailureReason(failureReason);
                 command.setCompletedAt(LocalDateTime.now());
                 controlCommandRepository.save(command);
@@ -126,14 +178,10 @@ public class ControlCommandPersistenceService {
     }
 
     @Transactional
-    public void markTimedOut(UUID commandId, String failureReason) {
-        controlCommandRepository.findById(commandId).ifPresent(command -> {
-            if (!isTerminal(command.getCommandStatus())) {
-                command.setCommandStatus(CommandStatus.TIMED_OUT);
-                command.setFailureReason(failureReason);
-                command.setCompletedAt(LocalDateTime.now());
-                controlCommandRepository.save(command);
-            }
+    public void updateBatteryDesiredState(UUID batteryNodeId, BatteryState desiredState) {
+        batteryNodeRepository.findById(batteryNodeId).ifPresent(battery -> {
+            battery.setDesiredState(desiredState);
+            batteryNodeRepository.save(battery);
         });
     }
 
@@ -145,6 +193,27 @@ public class ControlCommandPersistenceService {
             String reason,
             UUID controlCommandId,
             Instant timestamp) {
+        recordBatteryStateTransition(
+                batteryNodeId,
+                previousState,
+                newState,
+                null,
+                TransitionOutcome.CONFIRMED,
+                reason,
+                controlCommandId,
+                timestamp);
+    }
+
+    @Transactional
+    public void recordBatteryStateTransition(
+            UUID batteryNodeId,
+            BatteryState previousState,
+            BatteryState newState,
+            BatteryEvent triggerEvent,
+            TransitionOutcome outcome,
+            String reason,
+            UUID controlCommandId,
+            Instant timestamp) {
         BatteryNode batteryNode = batteryNodeRepository.findById(batteryNodeId).orElse(null);
         if (batteryNode == null) {
             return;
@@ -153,6 +222,8 @@ public class ControlCommandPersistenceService {
         log.setBatteryNode(batteryNode);
         log.setBatteryState(previousState);
         log.setNewState(newState);
+        log.setTriggerEvent(triggerEvent);
+        log.setOutcome(outcome);
         log.setReason(reason);
         if (controlCommandId != null) {
             controlCommandRepository.findById(controlCommandId).ifPresent(log::setControlCommand);
@@ -178,6 +249,7 @@ public class ControlCommandPersistenceService {
     private static boolean isTerminal(CommandStatus status) {
         return status == CommandStatus.EXECUTED
                 || status == CommandStatus.FAILED
-                || status == CommandStatus.TIMED_OUT;
+                || status == CommandStatus.TIMED_OUT
+                || status == CommandStatus.CANCELLED;
     }
 }

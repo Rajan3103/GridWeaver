@@ -26,6 +26,7 @@ public class ControlCommandResponse {
     private Instant sentAt;
     private Instant acknowledgedAt;
     private LocalDateTime completedAt;
+    private Instant expiresAt;
     private String failureReason;
 
     public static ControlCommandResponse from(ControlCommand command) {
@@ -42,6 +43,7 @@ public class ControlCommandResponse {
         response.setSentAt(command.getSentAt());
         response.setAcknowledgedAt(command.getAcknowledgedAt());
         response.setCompletedAt(command.getCompletedAt());
+        response.setExpiresAt(command.getExpiresAt());
         response.setFailureReason(command.getFailureReason());
         return response;
     }
