@@ -22,7 +22,17 @@ public class BatteryTelemetry {
 
     private Double totalEnergyDischarged;
 
-    private BatteryState curretnState;
+    private BatteryState currentState;
 
     private Double temperature;
+
+    private Boolean fault;
+
+    private String faultReason;
+
+    private Long sequenceNumber;
+
+    private UUID sessionId;
+
+    private Instant deviceTimestamp;
 }

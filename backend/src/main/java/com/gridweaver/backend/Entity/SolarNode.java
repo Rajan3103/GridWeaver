@@ -1,41 +1,35 @@
 package com.gridweaver.backend.Entity;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.UUID;
-
 import jakarta.persistence.Entity;
-import lombok.Data;
-@Data
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import lombok.Getter;
+import lombok.Setter;
+
 @Entity
+@Getter
+@Setter
 public class SolarNode extends GridNode {
 
-private UUID id;
+    private Double ratedPower;
 
-private Double ratedPower;
+    private Double currentPowerOutput;
 
-private Double currentPowerOutput;
+    private Double temperature;
 
-private Double temperature;
+    private Double totalEnergyGenerated;
 
-private Double totalEnergyGenerated;
+    @Enumerated(EnumType.STRING)
+    private OperationalStatus operationalStatus;
 
-private OperationalStatus operationalStatus;
+    @Enumerated(EnumType.STRING)
+    private OperationalStatus desiredStatus;
 
-private Double latitude;
+    private Double targetPowerLimit;
 
-private Double longitude;
-
-private String hashToken;
-
-private LocalDateTime createdAt;
-
-private LocalDateTime updatedAt=null;
-
-public enum OperationalStatus{
-    ACTIVE,
-    INACTIVE,
-    FAULT
-}
-
+    public enum OperationalStatus {
+        ACTIVE,
+        INACTIVE,
+        FAULT
+    }
 }

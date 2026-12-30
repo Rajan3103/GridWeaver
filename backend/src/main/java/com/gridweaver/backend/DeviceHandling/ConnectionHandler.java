@@ -1,217 +1,350 @@
 package com.gridweaver.backend.DeviceHandling;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
-import java.util.Optional;
-
-
-import org.springframework.boot.web.server.servlet.Session;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 import com.gridweaver.backend.DeviceHandling.DTO.BatteryTelemetry;
+import com.gridweaver.backend.DeviceHandling.DTO.CommandAck;
 import com.gridweaver.backend.DeviceHandling.DTO.DeviceAuthenticationRequest;
+import com.gridweaver.backend.DeviceHandling.DTO.HeartBeat;
 import com.gridweaver.backend.DeviceHandling.DTO.SmartMeterTelemetry;
-
 import com.gridweaver.backend.DeviceHandling.DTO.SolarTelemetry;
-import com.gridweaver.backend.Entity.SocketSession;
-import com.gridweaver.backend.Repository.BatteryNodeRepository;
-import com.gridweaver.backend.Repository.SmartMeterRepository;
-import com.gridweaver.backend.Repository.SocketSessionRepository;
-import com.gridweaver.backend.Repository.SolarNodeRepository;
-
-import tools.jackson.databind.JsonNode;
-
-import tools.jackson.databind.ObjectMapper;
-
-import com.gridweaver.backend.Entity.BatteryNode;
-
-import com.gridweaver.backend.Entity.SolarNode;
+import com.gridweaver.backend.Entity.GridNode;
+import com.gridweaver.backend.Entity.GridNode.ConnectionStatus;
 import com.gridweaver.backend.Exceptions.DeviceNotFountException;
 import com.gridweaver.backend.Exceptions.UnAuthenticatedDeviceException;
 import com.gridweaver.backend.Exceptions.UndefinedMessageTypeException;
-import com.gridweaver.backend.Entity.SmartMeter;
+import com.gridweaver.backend.Exceptions.UnknownDeviceException;
+import com.gridweaver.backend.NodeRegistration.DTO.Reponse.NodeRegistrationResponse.DeviceType;
+import com.gridweaver.backend.Repository.GridNodeRepository;
+import com.gridweaver.backend.Service.BatteryTelemetryService;
+import com.gridweaver.backend.Service.ConnectionRegistry;
+import com.gridweaver.backend.Service.DeviceCredentialService;
+import com.gridweaver.backend.Service.GridZoneAggregationService;
+import com.gridweaver.backend.Service.NodeCommandDispatcher;
+import com.gridweaver.backend.Service.SmartMeterTelemetryService;
+import com.gridweaver.backend.Service.SolarTelemetryService;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+@Component
 public class ConnectionHandler {
-    private SocketSessionRepository socketSessionRepository;
 
-    private ObjectMapper objectMapper;
+    private static final int READER_BUFFER_CHARS = 2048;
+    private static final int WRITER_BUFFER_CHARS = 1024;
 
-    private BatteryNodeRepository batteryNodeRepository;
-    private SolarNodeRepository solarNodeRepository;
-    private SmartMeterRepository smartMeterRepository;
+    private final ObjectMapper objectMapper;
+    private final GridNodeRepository gridNodeRepository;
+    private final BatteryTelemetryService batteryTelemetryService;
+    private final SolarTelemetryService solarTelemetryService;
+    private final SmartMeterTelemetryService smartMeterTelemetryService;
+    private final DeviceCredentialService deviceCredentialService;
+    private final ConnectionRegistry connectionRegistry;
+    private final NodeCommandDispatcher nodeCommandDispatcher;
+    private final GridZoneAggregationService gridZoneAggregationService;
+    private final int authTimeoutMs;
+    private final int idleTimeoutMs;
+    private final int maxFrameChars;
 
-    ConnectionHandler(SocketSessionRepository socketSessionRepository,BatteryNodeRepository batteryNodeRepository,SolarNodeRepository solarNodeRepository,SmartMeterRepository smartMeterRepository){
-      this.socketSessionRepository=socketSessionRepository;
-      this.batteryNodeRepository=batteryNodeRepository;
-      this.solarNodeRepository=solarNodeRepository;
-      this.smartMeterRepository=smartMeterRepository;
+    public ConnectionHandler(
+            ObjectMapper objectMapper,
+            GridNodeRepository gridNodeRepository,
+            BatteryTelemetryService batteryTelemetryService,
+            SolarTelemetryService solarTelemetryService,
+            SmartMeterTelemetryService smartMeterTelemetryService,
+            DeviceCredentialService deviceCredentialService,
+            ConnectionRegistry connectionRegistry,
+            NodeCommandDispatcher nodeCommandDispatcher,
+            GridZoneAggregationService gridZoneAggregationService) {
+        this(
+                objectMapper,
+                gridNodeRepository,
+                batteryTelemetryService,
+                solarTelemetryService,
+                smartMeterTelemetryService,
+                deviceCredentialService,
+                connectionRegistry,
+                nodeCommandDispatcher,
+                gridZoneAggregationService,
+                3000,
+                15000,
+                16384);
     }
-   public void handle(Socket socket){
 
-      boolean running = true;
+    @Autowired
+    public ConnectionHandler(
+            ObjectMapper objectMapper,
+            GridNodeRepository gridNodeRepository,
+            BatteryTelemetryService batteryTelemetryService,
+            SolarTelemetryService solarTelemetryService,
+            SmartMeterTelemetryService smartMeterTelemetryService,
+            DeviceCredentialService deviceCredentialService,
+            ConnectionRegistry connectionRegistry,
+            NodeCommandDispatcher nodeCommandDispatcher,
+            GridZoneAggregationService gridZoneAggregationService,
+            @Value("${gridweaver.socket.auth-timeout-ms:3000}") int authTimeoutMs,
+            @Value("${gridweaver.socket.idle-timeout-ms:15000}") int idleTimeoutMs,
+            @Value("${gridweaver.socket.max-frame-chars:16384}") int maxFrameChars) {
+        this.objectMapper = objectMapper;
+        this.gridNodeRepository = gridNodeRepository;
+        this.batteryTelemetryService = batteryTelemetryService;
+        this.solarTelemetryService = solarTelemetryService;
+        this.smartMeterTelemetryService = smartMeterTelemetryService;
+        this.deviceCredentialService = deviceCredentialService;
+        this.connectionRegistry = connectionRegistry;
+        this.nodeCommandDispatcher = nodeCommandDispatcher;
+        this.gridZoneAggregationService = gridZoneAggregationService;
+        this.authTimeoutMs = authTimeoutMs;
+        this.idleTimeoutMs = idleTimeoutMs;
+        this.maxFrameChars = maxFrameChars;
+    }
 
+    public void handle(Socket socket) {
+        DeviceSession session = null;
 
-      try(socket;
-        BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.UTF_8));
+        try (socket;
+                BufferedReader bufferedReader = new BufferedReader(
+                        new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8),
+                        READER_BUFFER_CHARS);
+                BufferedWriter bufferedWriter = new BufferedWriter(
+                        new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8),
+                        WRITER_BUFFER_CHARS)) {
 
-        BufferedWriter bufferedWriter= new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(),StandardCharsets.UTF_8))
-      ){
+            socket.setSoTimeout(authTimeoutMs);
+            String message;
 
-      String message;
+            while ((message = readLineBounded(bufferedReader, maxFrameChars)) != null) {
+                try {
+                    JsonNode json = objectMapper.readTree(message);
+                    JsonNode typeNode = json.get("messageType");
+                    if (typeNode == null || !typeNode.isString()) {
+                        throw new UndefinedMessageTypeException("Missing or invalid messageType");
+                    }
 
-      try{
-            while((message=bufferedReader.readLine())!=null){
-        JsonNode json = objectMapper.readTree(message);
+                    String messageType = typeNode.asString();
+                    if ("AUTHENTICATION".equals(messageType)) {
+                        if (session != null && session.isAuthenticated()) {
+                            sendFrame(bufferedWriter, Map.of(
+                                    "messageType", "ERROR",
+                                    "error", "Session is already authenticated"));
+                            continue;
+                        }
+                        session = handleAuthentication(message, socket, bufferedWriter);
+                        socket.setSoTimeout(idleTimeoutMs);
+                        session.sendMessage(objectMapper.writeValueAsString(Map.of(
+                                "messageType", "AUTH_RESULT",
+                                "status", "OK",
+                                "sessionId", session.getSessionId().toString())));
+                    } else if ("TELEMETRY".equals(messageType)) {
+                        requireAuthenticated(session);
+                        handleTelemetry(json, message, session);
+                    } else if ("HEARTBEAT".equals(messageType)) {
+                        requireAuthenticated(session);
+                        handleHeartBeat(message, session);
+                    } else if ("COMMAND_ACK".equals(messageType)) {
+                        requireAuthenticated(session);
+                        CommandAck ack = objectMapper.readValue(message, CommandAck.class);
+                        nodeCommandDispatcher.handleCommandAck(ack, session);
+                    } else {
+                        throw new UndefinedMessageTypeException("Invalid message type: " + messageType);
+                    }
+                } catch (DeviceNotFountException | UnAuthenticatedDeviceException | UnknownDeviceException ex) {
+                    sendErrorSafely(bufferedWriter, session, ex.getMessage());
+                    break;
+                } catch (UndefinedMessageTypeException | JacksonException | IllegalArgumentException ex) {
+                    sendErrorSafely(bufferedWriter, session, ex.getMessage());
+                    if (session == null || !session.isAuthenticated()) {
+                        break;
+                    }
+                }
+            }
+        } catch (SocketTimeoutException ignored) {
+        } catch (IOException ignored) {
+        } finally {
+            if (session != null) {
+                boolean wasActive = connectionRegistry.unregisterSession(session);
+                session.close();
+                if (wasActive) {
+                    nodeCommandDispatcher.handleDeviceDisconnect(session.getDeviceId());
+                    gridZoneAggregationService.markDeviceDisconnected(session.getDeviceId());
+                    markNodeOffline(session);
+                }
+            }
+            connectionRegistry.unregisterRawSocket(socket);
+        }
+    }
 
-        String messageType=json.get("messageType").asString();
-
-        if(messageType=="AUTHENTICATION"){
-           handleAuthentication(message);
+    DeviceSession handleAuthentication(String message, Socket socket, BufferedWriter writer) {
+        DeviceAuthenticationRequest request = objectMapper.readValue(message, DeviceAuthenticationRequest.class);
+        if (request.getDeviceId() == null || request.getDeviceType() == null || request.getSecretToken() == null) {
+            throw new UnAuthenticatedDeviceException("deviceId, deviceType, and secretToken are required");
         }
 
-        if(messageType=="TELEMETRY"){
-          handleTelemetry(json);
+        UUID deviceId = request.getDeviceId();
+        DeviceType deviceType = request.getDeviceType();
+
+        GridNode node = gridNodeRepository.findById(deviceId)
+                .orElseThrow(() -> new DeviceNotFountException("Device not found: " + deviceId));
+
+        if (!node.isEnabled()) {
+            throw new UnAuthenticatedDeviceException("Device is disabled");
         }
-        else{
-          throw new UndefinedMessageTypeException("invalid message type");
+        if (node.getNodeType() != deviceType.toNodeType()) {
+            throw new UnknownDeviceException("Device type mismatch for device: " + deviceId);
+        }
+        if (!deviceCredentialService.verifyToken(request.getSecretToken(), node.getHashToken())) {
+            throw new UnAuthenticatedDeviceException("Invalid device credentials");
         }
 
-      }
-      } catch(IOException ignored){}
+        DeviceSession session = new DeviceSession(
+                UUID.randomUUID(),
+                node.getId(),
+                node.getDeviceIdentifier(),
+                deviceType,
+                socket,
+                writer);
 
-      } catch(IOException ignored){}
+        connectionRegistry.registerAuthenticatedSession(session);
 
+        node.setConnectionStatus(ConnectionStatus.ONLINE);
+        node.setLastSeenAt(session.getCreatedAt());
+        gridNodeRepository.save(node);
+
+        return session;
     }
 
-private void handleAuthentication(String message){
-    DeviceAuthenticationRequest request = objectMapper.readValue(message,DeviceAuthenticationRequest.class);
+    void handleTelemetry(JsonNode json, String rawMessage, DeviceSession session) {
+        requireAuthenticated(session);
 
-    String deviceIdentifier=request.getDeviceIdentifier();
+        JsonNode typeNode = json.get("deviceType");
+        String deviceTypeStr = (typeNode != null && typeNode.isString())
+                ? typeNode.asString()
+                : session.getDeviceType().name();
 
-    SocketSession session = socketSessionRepository.findByDeviceIdentifier(deviceIdentifier);
+        if (!session.getDeviceType().name().equals(deviceTypeStr)) {
+            throw new UnknownDeviceException("Telemetry deviceType does not match authenticated session");
+        }
 
-    if(session!=null){
-      throw new UnAuthenticatedDeviceException("device is unauthenticated");
+        if ("BATTERY_NODE".equals(deviceTypeStr)) {
+            handleBatteryTelemetry(rawMessage, session);
+        } else if ("SOLAR_NODE".equals(deviceTypeStr)) {
+            handleSolarTelemetry(rawMessage, session);
+        } else if ("SMART_METER".equals(deviceTypeStr)) {
+            handleSmartMeterTelemetry(rawMessage, session);
+        } else {
+            throw new UnknownDeviceException("Unknown device type: " + deviceTypeStr);
+        }
     }
 
-    else{
-      session = new SocketSession();
-
-      session.setDeviceId(request.getDeviceId());
-      session.setDeviceIdentifier(deviceIdentifier);
-      session.setAuthenticated(true);
-
-      socketSessionRepository.save(session);
-
+    void handleBatteryTelemetry(String message, DeviceSession session) {
+        requireAuthenticated(session);
+        BatteryTelemetry telemetry = objectMapper.readValue(message, BatteryTelemetry.class);
+        UUID deviceId = resolveAndVerifyDeviceId(telemetry.getDeviceId(), session);
+        batteryTelemetryService.processTelemetry(deviceId, telemetry, session.getSessionId());
     }
 
-}
+    public void handleSolarTelemetry(String message, DeviceSession session) {
+        requireAuthenticated(session);
+        SolarTelemetry telemetry = objectMapper.readValue(message, SolarTelemetry.class);
+        UUID deviceId = resolveAndVerifyDeviceId(telemetry.getDeviceId(), session);
+        solarTelemetryService.processTelemetry(deviceId, telemetry, session.getSessionId());
+    }
 
-boolean isAuthenticated(UUID deviceId){
- SocketSession socketSession= socketSessionRepository.findByDeviceId(deviceId);
- if(socketSession==null){
-  return false;
- }
- return true;
-}
+    public void handleSmartMeterTelemetry(String message, DeviceSession session) {
+        requireAuthenticated(session);
+        SmartMeterTelemetry telemetry = objectMapper.readValue(message, SmartMeterTelemetry.class);
+        UUID deviceId = resolveAndVerifyDeviceId(telemetry.getDeviceId(), session);
+        smartMeterTelemetryService.processTelemetry(deviceId, telemetry, session.getSessionId());
+    }
 
-void handleTelemetry(JsonNode json){
+    void handleHeartBeat(String rawMessage, DeviceSession session) throws IOException {
+        requireAuthenticated(session);
+        HeartBeat heartbeat = objectMapper.readValue(rawMessage, HeartBeat.class);
+        resolveAndVerifyDeviceId(heartbeat.getDeviceId(), session);
 
-  String deviceType=json.get("deviceType").asString();
+        session.touchHeartbeat();
+        session.sendMessage(objectMapper.writeValueAsString(Map.of(
+                "messageType", "HEARTBEAT_ACK",
+                "sessionId", session.getSessionId().toString(),
+                "timestamp", session.getLastHeartbeatAt().toString())));
+    }
 
-  if(deviceType=="BATTERY_NODE"){
-    handleBatteryTelemetry(json.asString());
-  }
-  else if(deviceType=="SOLAR_NODE"){
+    private void requireAuthenticated(DeviceSession session) {
+        if (session == null || !session.isAuthenticated()) {
+            throw new UnAuthenticatedDeviceException("Device is unauthenticated");
+        }
+    }
 
-  }
-  else if(deviceType=="SMART_METER"){
+    private UUID resolveAndVerifyDeviceId(UUID payloadDeviceId, DeviceSession session) {
+        if (payloadDeviceId != null && !payloadDeviceId.equals(session.getDeviceId())) {
+            throw new UnAuthenticatedDeviceException("Payload deviceId does not match authenticated session");
+        }
+        return session.getDeviceId();
+    }
 
-  }
+    private void markNodeOffline(DeviceSession session) {
+        try {
+            gridNodeRepository.findById(session.getDeviceId()).ifPresent(node -> {
+                node.setConnectionStatus(ConnectionStatus.OFFLINE);
+                node.setLastSeenAt(session.getLastHeartbeatAt());
+                gridNodeRepository.save(node);
+            });
+        } catch (RuntimeException ignored) {
+        }
+    }
 
-  else{
-    //this needs to be handled
-    throw new RuntimeException("unknown device type");
-  }
-}
+    private void sendErrorSafely(BufferedWriter writer, DeviceSession session, String reason) {
+        try {
+            Map<String, String> payload = new LinkedHashMap<>();
+            payload.put("messageType", "ERROR");
+            payload.put("error", reason == null ? "Request failed" : reason);
+            String json = objectMapper.writeValueAsString(payload);
+            if (session != null && session.isAuthenticated()) {
+                session.sendMessage(json);
+            } else {
+                sendFrame(writer, payload);
+            }
+        } catch (IOException | JacksonException ignored) {
+        }
+    }
 
-void handleBatteryTelemetry(String message){
+    private void sendFrame(BufferedWriter writer, Map<String, String> payload) throws IOException {
+        writer.write(objectMapper.writeValueAsString(payload));
+        writer.newLine();
+        writer.flush();
+    }
 
-  BatteryTelemetry telemetry = objectMapper.readValue(message,BatteryTelemetry.class);
-  UUID deviceId = telemetry.getDeviceId();
-
-  if(!isAuthenticated(deviceId)){
-    throw new UnAuthenticatedDeviceException("device is unauthenticated");
-  }
-  BatteryNode batteryNode = batteryNodeRepository.findById(deviceId).orElse(null);
-
-  if(batteryNode==null){
-    throw new DeviceNotFountException("device not found");
-  }
-
-  batteryNode.setStoredEnergy(telemetry.getStoredEnergyKw());
-  batteryNode.setCurrentChargingPower(telemetry.getCurrentChargingPower());
-  batteryNode.setCurrentDischargingPower(telemetry.getCurrentDischargingPower());
-  batteryNode.setTotalEnergyCharged(telemetry.getTotalEnergyCharged());
-  batteryNode.setTotalEnergyDischarged(telemetry.getTotalEnergyDischarged());
-  batteryNode.setCurrrentState(telemetry.getCurretnState());
-  batteryNode.setTemperature(telemetry.getTemperature());
-
-  batteryNodeRepository.save(batteryNode);
-//need to add sequence number and message type
-}
-
-public void handleSolarTelemetry(String message){
-  SolarTelemetry telemetry = objectMapper.readValue(message,SolarTelemetry.class);
-
-  UUID deviceId = telemetry.getDeviceId();
-  if(!isAuthenticated(deviceId)){
-    throw new UnAuthenticatedDeviceException("device is unauthenticated");
-
-  }
-SolarNode solarNode = solarNodeRepository.findById(deviceId).orElse(null);
-
-if(solarNode==null){
-  throw new DeviceNotFountException("device not found");
-}
-solarNode.setCurrentPowerOutput(telemetry.getCurrentPowerOutput());
-solarNode.setTotalEnergyGenerated(telemetry.getTotalEnergyGenerated());
-
-solarNode.setTemperature(telemetry.getTemperature());
-
-solarNode.setOperationalStatus(telemetry.getOperationalStatus());
-
-solarNodeRepository.save(solarNode);
-}
-
-public void handleSmartMeterTelemetry(String message){
-SmartMeterTelemetry telemetry = objectMapper.readValue(message,SmartMeterTelemetry.class);
-
-UUID deviceId = telemetry.getDeviceId();
-if(!isAuthenticated(deviceId)){
-  throw new UnAuthenticatedDeviceException("device is unauthenticated");
-
-}
-
-SmartMeter smartMeter = smartMeterRepository.findById(deviceId).orElse(null);
-
-if(smartMeter==null){
-throw new DeviceNotFountException("device is not found");
-}
-smartMeter.setCurrentPowerConsumption(telemetry.getCurrentPowerConsumption());
-smartMeter.setTotalEnergyConsumed(telemetry.getTotalEnergyConsumed());
-smartMeter.setVoltage(telemetry.getVoltage());
-smartMeter.setCurrent(telemetry.getCurrent());
-smartMeter.setPowerFactor(telemetry.getPowerFactor());
-smartMeter.setFrequency(telemetry.getFrequency());
-smartMeterRepository.save(smartMeter);
-
-}
+    private static String readLineBounded(BufferedReader reader, int maxChars) throws IOException {
+        StringBuilder sb = new StringBuilder(256);
+        int ch;
+        while ((ch = reader.read()) != -1) {
+            if (ch == '\n') {
+                if (!sb.isEmpty() && sb.charAt(sb.length() - 1) == '\r') {
+                    sb.deleteCharAt(sb.length() - 1);
+                }
+                return sb.toString();
+            }
+            if (sb.length() >= maxChars) {
+                throw new IOException("Frame exceeds maximum allowed length of " + maxChars + " characters");
+            }
+            sb.append((char) ch);
+        }
+        return sb.isEmpty() ? null : sb.toString();
+    }
 }

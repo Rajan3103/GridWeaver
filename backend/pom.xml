@@ -147,11 +147,10 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-    <groupId>jakarta.platform</groupId>
-    <artifactId>jakarta.jakartaee-api</artifactId>
-    <version>9.1.0</version> <!-- use 10.0.0 for Jakarta EE 10 -->
-    <scope>provided</scope>
-</dependency>   
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>

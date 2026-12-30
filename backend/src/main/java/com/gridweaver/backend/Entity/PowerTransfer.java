@@ -3,36 +3,59 @@ package com.gridweaver.backend.Entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-import java.util.function.BiConsumer;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
-//maintains information about electricity transferred b/w zones
+@Getter
+@Setter
+// maintains information about electricity transferred b/w zones
 public class PowerTransfer {
-private UUID id;
 
-private GridConnection gridConnection;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Setter(AccessLevel.NONE)
+    private UUID id;
 
-private GridZone sourceZone;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "grid_connection_id", nullable = false)
+    private GridConnection gridConnection;
 
-private GridZone destinationZone;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "source_zone_id", nullable = false)
+    private GridZone sourceZone;
 
-private BigDecimal requestedPower;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "destination_zone_id", nullable = false)
+    private GridZone destinationZone;
 
-private BigDecimal transferredPower;
+    private BigDecimal requestedPower;
 
-private BigDecimal totalTransferredPower;
+    private BigDecimal transferredPower;
 
-private TransferStatus status;
+    private BigDecimal totalTransferredPower;
 
-private LocalDateTime startedAt;
+    @Enumerated(EnumType.STRING)
+    private TransferStatus status;
 
-private enum TransferStatus{
-    PENDING,
-    ACTIVE,
-    COMPLETED,
-    FAILED,
-    CANCELLED
-}
+    private LocalDateTime startedAt;
+
+    public enum TransferStatus {
+        PENDING,
+        ACTIVE,
+        COMPLETED,
+        FAILED,
+        CANCELLED
+    }
 }

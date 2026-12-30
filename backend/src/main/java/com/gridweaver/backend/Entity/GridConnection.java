@@ -4,30 +4,56 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.hibernate.annotations.CreationTimestamp;
+
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
-//represents a simulated electrical transmission connection b/w two geographical zones
+@Getter
+@Setter
+// represents a simulated electrical transmission connection b/w two geographical zones
 public class GridConnection {
-private UUID id;
 
-private GridZone sourceZone;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Setter(AccessLevel.NONE)
+    private UUID id;
 
-private GridZone destinationZone;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "source_zone_id", nullable = false)
+    private GridZone sourceZone;
 
-private BigDecimal maxTransferPower;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "destination_zone_id", nullable = false)
+    private GridZone destinationZone;
 
-private BigDecimal transmissionLossPercentage;
+    private BigDecimal maxTransferPower;
 
-private boolean bidirectional;
+    private BigDecimal transmissionLossPercentage;
 
-private GridConnectionStatus status;
+    private boolean bidirectional;
 
-private LocalDateTime createdAt;
+    @Enumerated(EnumType.STRING)
+    private GridConnectionStatus status;
 
-private enum GridConnectionStatus{
-    ACTIVE,
-    INACTIVE,
-    FAULT
-}
+    @CreationTimestamp
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime createdAt;
+
+    public enum GridConnectionStatus {
+        ACTIVE,
+        INACTIVE,
+        FAULT
+    }
 }

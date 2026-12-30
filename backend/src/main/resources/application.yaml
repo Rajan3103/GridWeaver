@@ -1,3 +1,50 @@
 spring:
   application:
     name: backend
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/gridweaver?createDatabaseIfNotExist=true}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+
+gridweaver:
+  socket:
+    enabled: ${GRIDWEAVER_SOCKET_ENABLED:true}
+    host: ${GRIDWEAVER_SOCKET_HOST:localhost}
+    port: ${GRIDWEAVER_SOCKET_PORT:9090}
+    backlog: ${GRIDWEAVER_SOCKET_BACKLOG:1024}
+    max-connections: ${GRIDWEAVER_SOCKET_MAX_CONNECTIONS:60000}
+    auth-timeout-ms: ${GRIDWEAVER_SOCKET_AUTH_TIMEOUT_MS:3000}
+    idle-timeout-ms: ${GRIDWEAVER_SOCKET_IDLE_TIMEOUT_MS:15000}
+    max-frame-chars: ${GRIDWEAVER_SOCKET_MAX_FRAME_CHARS:16384}
+  commands:
+    ack-timeout-ms: ${GRIDWEAVER_COMMANDS_ACK_TIMEOUT_MS:5000}
+    execution-timeout-ms: ${GRIDWEAVER_COMMANDS_EXECUTION_TIMEOUT_MS:10000}
+    max-retries: ${GRIDWEAVER_COMMANDS_MAX_RETRIES:2}
+    sweep-interval-ms: ${GRIDWEAVER_COMMANDS_SWEEP_INTERVAL_MS:1000}
+  balancing:
+    charging-activation-threshold-kw: ${GRIDWEAVER_BALANCING_CHARGE_THRESHOLD_KW:5.0}
+    discharging-activation-threshold-kw: ${GRIDWEAVER_BALANCING_DISCHARGE_THRESHOLD_KW:5.0}
+    stop-threshold-kw: ${GRIDWEAVER_BALANCING_STOP_THRESHOLD_KW:2.0}
+    min-battery-soc-pct: ${GRIDWEAVER_BALANCING_MIN_SOC_PCT:20.0}
+    max-battery-soc-pct: ${GRIDWEAVER_BALANCING_MAX_SOC_PCT:95.0}
+    evaluation-interval-ms: ${GRIDWEAVER_BALANCING_EVALUATION_INTERVAL_MS:500}
+    control-interval-ms: ${GRIDWEAVER_BALANCING_CONTROL_INTERVAL_MS:500}
+    telemetry-max-age-ms: ${GRIDWEAVER_BALANCING_TELEMETRY_MAX_AGE_MS:30000}
+    max-battery-temperature-c: ${GRIDWEAVER_BALANCING_MAX_BATTERY_TEMP_C:60.0}
+    significant-delta-kw: ${GRIDWEAVER_BALANCING_SIGNIFICANT_DELTA_KW:2.0}
+    reconciliation-timeout-ms: ${GRIDWEAVER_BALANCING_RECONCILIATION_TIMEOUT_MS:15000}
+    power-adjustment-tolerance-kw: ${GRIDWEAVER_BALANCING_POWER_ADJ_TOLERANCE_KW:0.5}
+    peak-load-threshold-pct: ${GRIDWEAVER_BALANCING_PEAK_LOAD_PCT:80.0}
+    rated-grid-capacity-kw: ${GRIDWEAVER_BALANCING_RATED_CAPACITY_KW:0.0}
+    lock-stripes: ${GRIDWEAVER_BALANCING_LOCK_STRIPES:1024}
+    scheduler-enabled: ${GRIDWEAVER_BALANCING_SCHEDULER_ENABLED:true}

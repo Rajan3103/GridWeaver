@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:gridweaver;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+gridweaver:
+  socket:
+    enabled: false
+  commands:
+    ack-timeout-ms: 150
+    execution-timeout-ms: 150
+    max-retries: 1
+    sweep-interval-ms: 600000
+  balancing:
+    scheduler-enabled: false
+    evaluation-interval-ms: 600000
+    reconciliation-timeout-ms: 200
