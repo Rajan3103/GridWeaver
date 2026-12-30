@@ -839,6 +839,42 @@ Next day's task: Coordinate with Yashwanth & Koteeswari on Docker Kafka Compose 
 
 ---
 
+## Day 9 — 2026-12-30
+
+Date: 2026-12-30
+
+Day: 9
+
+Phase: Phase 5 / Week 2 — Zone Load Aggregation & Sequence Protection
+
+Task: Add `ZoneLoadAggregator` and `ZoneLoadAggregatorTest` aligned with `origin/main` zone aggregation and frontend `ZONE_LOADS`
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/ZoneLoadAggregator.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/ZoneLoadAggregatorTest.java`
+
+Files modified:
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `ZoneLoadAggregator`: aggregates validated `KafkaIoTEvent` readings per city zone (`A`..`D`), rejects duplicate/out-of-order `sequenceNumber` events, tracks faulted device counts per zone, and outputs `ZONE_LOADS` snapshots (`id`, `capacityKw`, `demandKw`).
+- `ZoneLoadAggregatorTest`: verifies capacity/demand aggregation, faulted device exclusion, and duplicate/out-of-order sequence filtering.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 19, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `ZoneLoadAggregatorTest`: 2, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Wire `ZoneLoadAggregator` into `KafkaConsumerBridge` and verify with Docker Kafka setup (`KAFKA_DOCKER_SETUP.md`).
+
+---
+
 ## Day 8 — 2026-12-27
 
 Date: 2026-12-27
@@ -874,6 +910,42 @@ How problems were solved:
 - N/A.
 
 Next day's task: Coordinate with Yashwanth & Koteeswari on Docker Kafka Compose setup and backend ingestion wiring.
+
+---
+
+## Day 9 — 2026-12-30
+
+Date: 2026-12-30
+
+Day: 9
+
+Phase: Phase 5 / Week 2 — Zone Load Aggregation & Sequence Protection
+
+Task: Add `ZoneLoadAggregator` and `ZoneLoadAggregatorTest` aligned with `origin/main` zone aggregation and frontend `ZONE_LOADS`
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/ZoneLoadAggregator.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/ZoneLoadAggregatorTest.java`
+
+Files modified:
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `ZoneLoadAggregator`: aggregates validated `KafkaIoTEvent` readings per city zone (`A`..`D`), rejects duplicate/out-of-order `sequenceNumber` events, tracks faulted device counts per zone, and outputs `ZONE_LOADS` snapshots (`id`, `capacityKw`, `demandKw`).
+- `ZoneLoadAggregatorTest`: verifies capacity/demand aggregation, faulted device exclusion, and duplicate/out-of-order sequence filtering.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 19, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `ZoneLoadAggregatorTest`: 2, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Wire `ZoneLoadAggregator` into `KafkaConsumerBridge` and verify with Docker Kafka setup (`KAFKA_DOCKER_SETUP.md`).
 
 ---
 
