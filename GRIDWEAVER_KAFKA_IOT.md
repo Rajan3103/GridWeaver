@@ -875,6 +875,42 @@ Next day's task: Wire `ZoneLoadAggregator` into `KafkaConsumerBridge` and verify
 
 ---
 
+## Day 10 — 2026-12-31
+
+Date: 2026-12-31
+
+Day: 10
+
+Phase: Phase 5 / Week 2 — Stream Snapshot Service
+
+Task: Inspect `origin/main` backend/frontend (`GridZoneAggregationService` & `gridStore.js`) and add `KafkaStreamSnapshotService` and `KafkaStreamSnapshotServiceTest`
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/KafkaStreamSnapshotService.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/KafkaStreamSnapshotServiceTest.java`
+
+Files modified:
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `KafkaStreamSnapshotService`: records validated `KafkaIoTEvent`s into `ZoneLoadAggregator` and maintains latest node states by `deviceId`, building `NODE_UPDATES` and `ZONE_LOADS` payloads matching `frontend/src/lib/gridMessages.js` and `frontend/src/lib/gridStore.js`.
+- `KafkaStreamSnapshotServiceTest`: verifies `NODE_UPDATES` / `ZONE_LOADS` snapshot generation, stale sequence rejection, and `STORM` fault state transitions.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `KafkaStreamSnapshotServiceTest`: 2, `ZoneLoadAggregatorTest`: 2, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Wire `KafkaStreamSnapshotService` into `KafkaConsumerBridge` and run end-to-end verification against Docker Kafka.
+
+---
+
 ## Day 8 — 2026-12-27
 
 Date: 2026-12-27
@@ -946,6 +982,42 @@ How problems were solved:
 - N/A.
 
 Next day's task: Wire `ZoneLoadAggregator` into `KafkaConsumerBridge` and verify with Docker Kafka setup (`KAFKA_DOCKER_SETUP.md`).
+
+---
+
+## Day 10 — 2026-12-31
+
+Date: 2026-12-31
+
+Day: 10
+
+Phase: Phase 5 / Week 2 — Stream Snapshot Service
+
+Task: Inspect `origin/main` backend/frontend (`GridZoneAggregationService` & `gridStore.js`) and add `KafkaStreamSnapshotService` and `KafkaStreamSnapshotServiceTest`
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/KafkaStreamSnapshotService.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/KafkaStreamSnapshotServiceTest.java`
+
+Files modified:
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `KafkaStreamSnapshotService`: records validated `KafkaIoTEvent`s into `ZoneLoadAggregator` and maintains latest node states by `deviceId`, building `NODE_UPDATES` and `ZONE_LOADS` payloads matching `frontend/src/lib/gridMessages.js` and `frontend/src/lib/gridStore.js`.
+- `KafkaStreamSnapshotServiceTest`: verifies `NODE_UPDATES` / `ZONE_LOADS` snapshot generation, stale sequence rejection, and `STORM` fault state transitions.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `KafkaStreamSnapshotServiceTest`: 2, `ZoneLoadAggregatorTest`: 2, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Wire `KafkaStreamSnapshotService` into `KafkaConsumerBridge` and run end-to-end verification against Docker Kafka.
 
 ---
 
