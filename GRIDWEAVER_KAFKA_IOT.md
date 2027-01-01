@@ -911,6 +911,43 @@ Next day's task: Wire `KafkaStreamSnapshotService` into `KafkaConsumerBridge` an
 
 ---
 
+## Day 11 — 2027-01-01
+
+Date: 2027-01-01
+
+Day: 11
+
+Phase: Phase 5 / Week 2 — Bridge & Snapshot Integration
+
+Task: Wire `KafkaStreamSnapshotService` into `KafkaConsumerBridge` and verify end-to-end in `KafkaEmbeddedIntegrationTest`
+
+Files created:
+- None
+
+Files modified:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/KafkaConsumerBridge.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/KafkaEmbeddedIntegrationTest.java`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- Wired `KafkaStreamSnapshotService` into `KafkaConsumerBridge` via `@Autowired` constructor (preserving no-arg constructor for unit tests) so every validated `KafkaIoTEvent` updates live `NODE_UPDATES` and `ZONE_LOADS` snapshots.
+- Updated `KafkaEmbeddedIntegrationTest` to assert that `KafkaConsumerBridge.getSnapshotService()` tracks nodes and builds `ZONE_LOADS` after consuming from EmbeddedKafka.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `KafkaStreamSnapshotServiceTest`: 2, `ZoneLoadAggregatorTest`: 2, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Add Docker/Kafka verification profile or coordinate with Koteeswari & Yashwanth for full-stack integration.
+
+---
+
 ## Day 8 — 2026-12-27
 
 Date: 2026-12-27
@@ -1018,6 +1055,43 @@ How problems were solved:
 - N/A.
 
 Next day's task: Wire `KafkaStreamSnapshotService` into `KafkaConsumerBridge` and run end-to-end verification against Docker Kafka.
+
+---
+
+## Day 11 — 2027-01-01
+
+Date: 2027-01-01
+
+Day: 11
+
+Phase: Phase 5 / Week 2 — Bridge & Snapshot Integration
+
+Task: Wire `KafkaStreamSnapshotService` into `KafkaConsumerBridge` and verify end-to-end in `KafkaEmbeddedIntegrationTest`
+
+Files created:
+- None
+
+Files modified:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/kafka/KafkaConsumerBridge.java`
+- `iot-simulator/src/test/java/com/gridweaver/simulator/kafka/KafkaEmbeddedIntegrationTest.java`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- Wired `KafkaStreamSnapshotService` into `KafkaConsumerBridge` via `@Autowired` constructor (preserving no-arg constructor for unit tests) so every validated `KafkaIoTEvent` updates live `NODE_UPDATES` and `ZONE_LOADS` snapshots.
+- Updated `KafkaEmbeddedIntegrationTest` to assert that `KafkaConsumerBridge.getSnapshotService()` tracks nodes and builds `ZONE_LOADS` after consuming from EmbeddedKafka.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `KafkaStreamSnapshotServiceTest`: 2, `ZoneLoadAggregatorTest`: 2, `StormDisruptionTest`: 2)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Add Docker/Kafka verification profile or coordinate with Koteeswari & Yashwanth for full-stack integration.
 
 ---
 

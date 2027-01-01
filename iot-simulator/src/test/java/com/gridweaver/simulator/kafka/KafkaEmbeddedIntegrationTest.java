@@ -62,5 +62,7 @@ class KafkaEmbeddedIntegrationTest {
 
         assertEquals(initialCount + 1, consumerBridge.getTotalEvents());
         assertTrue(consumerBridge.getStormEvents() >= 1);
+        assertTrue(consumerBridge.getSnapshotService().getTrackedNodeCount() >= 1);
+        assertEquals("ZONE_LOADS", consumerBridge.getSnapshotService().buildZoneLoadsMessage().get("type"));
     }
 }
