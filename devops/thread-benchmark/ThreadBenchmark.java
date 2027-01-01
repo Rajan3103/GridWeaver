@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ThreadBenchmark {
 
     private static final int DELAY_MS = 200;
+    private static final int WARMUP_TASKS = 100;
 
     public static void main(String[] args) throws Exception {
 
@@ -24,18 +25,22 @@ public class ThreadBenchmark {
             return;
         }
 
-        ExecutorService executor;
-
-        if (threadType.equalsIgnoreCase("platform")) {
-            executor = Executors.newFixedThreadPool(taskCount);
-        } else if (threadType.equalsIgnoreCase("virtual")) {
-            executor = Executors.newThreadPerTaskExecutor(
-                Thread.ofVirtual().factory()
-            );
-        } else {
+        if (!threadType.equalsIgnoreCase("platform")
+                && !threadType.equalsIgnoreCase("virtual")) {
             System.out.println("Choose platform or virtual.");
             return;
         }
+
+        // JVM warm-up inside the same process
+        int warmupCount = Math.min(taskCount, WARMUP_TASKS);
+
+        System.out.println("Starting JVM warm-up...");
+        System.out.println("Warm-up tasks: " + warmupCount);
+
+        runTasks(threadType, warmupCount);
+
+        System.out.println("Warm-up completed.");
+        System.out.println("Starting actual benchmark...");
 
         AtomicInteger activeTasks = new AtomicInteger(0);
         AtomicInteger peakTasks = new AtomicInteger(0);
@@ -51,8 +56,11 @@ public class ThreadBenchmark {
         long cpuBefore = osBean.getProcessCpuTime();
         long startTime = System.nanoTime();
 
+        ExecutorService executor = createExecutor(threadType, taskCount);
+
         for (int i = 0; i < taskCount; i++) {
             executor.submit(() -> {
+
                 int active = activeTasks.incrementAndGet();
 
                 peakTasks.accumulateAndGet(active, Math::max);
@@ -100,5 +108,46 @@ public class ThreadBenchmark {
         System.out.println("Peak Active Tasks : " + peakTasks.get());
         System.out.println("Throughput        : " + throughput + " tasks/second");
         System.out.println("====================================\n");
+    }
+
+    // Creates the required executor
+    private static ExecutorService createExecutor(
+            String threadType, int taskCount) {
+
+        if (threadType.equalsIgnoreCase("platform")) {
+            return Executors.newFixedThreadPool(taskCount);
+        }
+
+        return Executors.newThreadPerTaskExecutor(
+            Thread.ofVirtual().factory()
+        );
+    }
+
+    // Runs warm-up tasks before actual measurement
+    private static void runTasks(String threadType, int taskCount)
+            throws InterruptedException {
+
+        ExecutorService executor = createExecutor(threadType, taskCount);
+
+        for (int i = 0; i < taskCount; i++) {
+            executor.submit(() -> {
+                try {
+                    Thread.sleep(DELAY_MS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+        }
+
+        executor.shutdown();
+
+        boolean completed = executor.awaitTermination(
+            5, TimeUnit.MINUTES
+        );
+
+        if (!completed) {
+            executor.shutdownNow();
+            throw new RuntimeException("Warm-up timed out.");
+        }
     }
 }
