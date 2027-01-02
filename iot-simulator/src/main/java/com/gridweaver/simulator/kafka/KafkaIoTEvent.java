@@ -1,5 +1,6 @@
 package com.gridweaver.simulator.kafka;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
@@ -19,6 +20,7 @@ public record KafkaIoTEvent(
     /**
      * Validates that required Kafka event fields are present and {@code timestamp} is ISO-8601.
      */
+    @JsonIgnore
     public boolean isValid() {
         if (isBlank(eventId) || isBlank(deviceId) || isBlank(eventType) || isBlank(timestamp)) {
             return false;

@@ -11,7 +11,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Component;
 
 /**
- * Generates realistic, bounded {@link KafkaIoTEvent} payloads for {@link VirtualDevice} instances.
+ * Generates realistic, bounded {@link KafkaIoTEvent} payloads for {@link VirtualDevice} instances
+ * aligned with Yashwanth's backend telemetry DTOs and Karthig's frontend node fields.
  */
 @Component
 public class DeviceEventGenerator {
@@ -46,23 +47,41 @@ public class DeviceEventGenerator {
 
         if (device.getStatus() == DeviceStatus.FAULT) {
             readings.put("power", 0.0);
+            readings.put("currentPowerOutput", 0.0);
             readings.put("temperature", round(random.nextDouble(65.0, 85.0)));
             return readings;
         }
 
         switch (device.getDeviceType()) {
             case SOLAR_NODE -> {
-                readings.put("powerOutput", round(random.nextDouble(50.0, 250.0)));
+                double output = round(random.nextDouble(1.0, 5.0));
+                readings.put("powerOutput", output);
+                readings.put("currentPowerOutput", output);
+                readings.put("totalEnergyGenerated", round(random.nextDouble(100.0, 950.0)));
+                readings.put("operationalStatus", "ACTIVE");
                 readings.put("temperature", round(random.nextDouble(25.0, 48.0)));
             }
             case BATTERY_NODE -> {
-                readings.put("storedEnergy", round(random.nextDouble(40.0, 95.0)));
-                readings.put("chargingPower", round(random.nextDouble(0.0, 60.0)));
+                boolean charging = random.nextBoolean();
+                double chargePct = round(random.nextDouble(35.0, 95.0));
+                double chargingPower = charging ? round(random.nextDouble(0.5, 5.0)) : 0.0;
+                double dischargingPower = charging ? 0.0 : round(random.nextDouble(0.5, 5.0));
+                readings.put("storedEnergy", chargePct);
+                readings.put("storedEnergyKw", chargePct);
+                readings.put("chargingPower", chargingPower);
+                readings.put("currentChargingPower", chargingPower);
+                readings.put("currentDischargingPower", dischargingPower);
+                readings.put("batteryState", charging ? "CHARGING" : "DISCHARGING");
                 readings.put("temperature", round(random.nextDouble(22.0, 40.0)));
             }
             case SMART_METER -> {
-                readings.put("powerConsumption", round(random.nextDouble(1.5, 18.0)));
+                double consumption = round(random.nextDouble(1.5, 18.0));
+                readings.put("powerConsumption", consumption);
+                readings.put("currentPowerConsumption", consumption);
+                readings.put("totalEnergyConsumed", round(random.nextDouble(200.0, 2400.0)));
                 readings.put("voltage", round(random.nextDouble(225.0, 238.0)));
+                readings.put("current", round(consumption * 1000.0 / 230.0));
+                readings.put("powerFactor", round(random.nextDouble(0.92, 0.99)));
                 readings.put("frequency", round(random.nextDouble(49.85, 50.15)));
             }
         }

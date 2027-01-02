@@ -2,6 +2,7 @@ package com.gridweaver.simulator.kafka;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
@@ -193,5 +194,48 @@ class GridWeaverKafkaTest {
 
         assertEquals(2, bridge.getTotalEvents());
         assertEquals(1, bridge.getStormEvents());
+    }
+
+    @Test
+    void nodeUpdateMapperConvertsSolarAndBatteryEventsToFrontendFormat() {
+        KafkaIoTEvent solarEvent = new KafkaIoTEvent(
+                "evt-201",
+                "device-001",
+                "A",
+                "SOLAR_READING",
+                "2026-12-27T11:00:00Z",
+                Map.of(
+                        "deviceType", "SOLAR_NODE",
+                        "status", "ACTIVE",
+                        "latitude", 12.98,
+                        "longitude", 77.58,
+                        "currentPowerOutput", 3.5),
+                "NORMAL");
+        Map<String, Object> solarNode = GridNodeUpdateMapper.toFrontendNodeUpdate(solarEvent).orElseThrow();
+        assertEquals("SOLAR", solarNode.get("type"));
+        assertEquals("GENERATING", solarNode.get("state"));
+        assertEquals(3.5, solarNode.get("powerKw"));
+        assertNull(solarNode.get("chargePct"));
+
+        KafkaIoTEvent batteryEvent = new KafkaIoTEvent(
+                "evt-202",
+                "device-002",
+                "B",
+                "BATTERY_READING",
+                "2026-12-27T11:00:00Z",
+                Map.of(
+                        "deviceType", "BATTERY_NODE",
+                        "status", "ACTIVE",
+                        "latitude", 12.98,
+                        "longitude", 77.60,
+                        "storedEnergyKw", 72.0,
+                        "currentChargingPower", 2.5,
+                        "batteryState", "CHARGING"),
+                "NORMAL");
+        Map<String, Object> batteryNode = GridNodeUpdateMapper.toFrontendNodeUpdate(batteryEvent).orElseThrow();
+        assertEquals("BATTERY", batteryNode.get("type"));
+        assertEquals("CHARGING", batteryNode.get("state"));
+        assertEquals(-2.5, batteryNode.get("powerKw"));
+        assertEquals(72.0, batteryNode.get("chargePct"));
     }
 }
