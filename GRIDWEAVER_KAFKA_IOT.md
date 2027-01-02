@@ -948,6 +948,42 @@ Next day's task: Add Docker/Kafka verification profile or coordinate with Kotees
 
 ---
 
+## Day 12 — 2027-01-02
+
+Date: 2027-01-02
+
+Day: 12
+
+Phase: Phase 3 / Week 2 — Storm Cycle Orchestration
+
+Task: Add `StormCycleOrchestrator` to coordinate storm activation, fault injection, telemetry publishing, and recovery
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/service/StormCycleOrchestrator.java`
+
+Files modified:
+- `iot-simulator/src/test/java/com/gridweaver/simulator/scenario/StormDisruptionTest.java`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `StormCycleOrchestrator`: provides `triggerStorm(zones, maxFaults)` and `recoverAndRestore()` to coordinate `StormScenarioService`, `StormDisruptionEngine`, and `SimulationRunnerService` across a full storm-and-recovery lifecycle.
+- Added unit test in `StormDisruptionTest` verifying storm activation, fault count, recovery, and return to `NORMAL` mode.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 22, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `KafkaStreamSnapshotServiceTest`: 2, `ZoneLoadAggregatorTest`: 2, `StormDisruptionTest`: 3)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Coordinate with Koteeswari & Yashwanth for Docker Kafka and backend ingestion integration.
+
+---
+
 ## Day 8 — 2026-12-27
 
 Date: 2026-12-27
@@ -1092,6 +1128,42 @@ How problems were solved:
 - N/A.
 
 Next day's task: Add Docker/Kafka verification profile or coordinate with Koteeswari & Yashwanth for full-stack integration.
+
+---
+
+## Day 12 — 2027-01-02
+
+Date: 2027-01-02
+
+Day: 12
+
+Phase: Phase 3 / Week 2 — Storm Cycle Orchestration
+
+Task: Add `StormCycleOrchestrator` to coordinate storm activation, fault injection, telemetry publishing, and recovery
+
+Files created:
+- `iot-simulator/src/main/java/com/gridweaver/simulator/service/StormCycleOrchestrator.java`
+
+Files modified:
+- `iot-simulator/src/test/java/com/gridweaver/simulator/scenario/StormDisruptionTest.java`
+- `GRIDWEAVER_KAFKA_IOT.md`
+
+Features implemented:
+- `StormCycleOrchestrator`: provides `triggerStorm(zones, maxFaults)` and `recoverAndRestore()` to coordinate `StormScenarioService`, `StormDisruptionEngine`, and `SimulationRunnerService` across a full storm-and-recovery lifecycle.
+- Added unit test in `StormDisruptionTest` verifying storm activation, fault count, recovery, and return to `NORMAL` mode.
+
+Tests executed:
+- `mvn -f d:\GridWear\iot-simulator\pom.xml test` -> `Tests run: 22, Failures: 0, Errors: 0, Skipped: 0` (`DeviceSimulatorTest`: 6, `GridWeaverKafkaTest`: 8, `KafkaEmbeddedIntegrationTest`: 1, `KafkaStreamSnapshotServiceTest`: 2, `ZoneLoadAggregatorTest`: 2, `StormDisruptionTest`: 3)
+
+Build status: BUILD SUCCESS
+
+Problems encountered:
+- None.
+
+How problems were solved:
+- N/A.
+
+Next day's task: Coordinate with Koteeswari & Yashwanth for Docker Kafka and backend ingestion integration.
 
 ---
 
